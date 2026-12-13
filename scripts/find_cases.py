@@ -82,6 +82,27 @@ def serial(term, routes, limit):
     return None
 
 
+def version_cuts(episode=None):
+    """Select one recorded cut by the preceding episode, never across gaps."""
+    notes = (ROOT / 'version-cuts.md').read_text(encoding='utf-8').strip()
+    if episode is None:
+        return notes
+    start = int(episode)
+    prefix = f'| {start} → {start + 1} |'
+    for block in notes.split('\n### ')[1:]:
+        heading, *lines = block.splitlines()
+        for line in lines:
+            if line.startswith(prefix):
+                pair, ending, opening, lesson = line.strip('|').strip().split(' | ')
+                return '\n'.join([
+                    f'《姐妹话事人：我的婆婆我罩着》　{heading}',
+                    f'{pair}　上集末　{ending}',
+                    f'下集头　{opening}',
+                    f'写作判断　{lesson}',
+                ])
+    return ''
+
+
 def search(term, limit=2):
     term = term.strip()
     if not term:
@@ -89,6 +110,9 @@ def search(term, limit=2):
     pair = re.match(r'^联读(?:[\s：:]+|$)', term)
     if pair:
         return paired_cases(term[pair.end():].strip(), limit)
+    cut = re.fullmatch(r'(?:分集对照|版本对照)(?:[\s：:]+(\d{1,3}))?', term)
+    if cut:
+        return version_cuts(cut[1])
     if term in ('剧情驱动', '同题三写'):
         return (ROOT / 'driver-practice.md').read_text(encoding='utf-8').strip()
     key = term.upper()
@@ -141,7 +165,7 @@ def search(term, limit=2):
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(description='按稿件问题、作品简称或 B/F/S/M/R 编号找写法。')
-    ap.add_argument('query', help='例如 爽点设计、中后段、付费卡点、B03、首集、联读 暴雨、剧情驱动、F09、S004 或 M27')
+    ap.add_argument('query', help='例如 爽点设计、中后段、付费卡点、B03、首集、联读 暴雨、分集对照 233、剧情驱动、F09、S004 或 M27')
     ap.add_argument('--limit', type=int, default=2, help='最多返回的案例数，联读时按作品计，默认 2')
     args = ap.parse_args()
     if args.limit < 1:

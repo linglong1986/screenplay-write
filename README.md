@@ -38,6 +38,10 @@ git clone https://github.com/linglong1986/screenplay-write.git .agents/skills/sc
 
 > $screenplay-writer 从我给的连续几集里选一处爽点，把上集最后的动作和下集第一个回应并排。指出拿掉哪一步就不成立。换到我的故事里，给一版集尾和下一集开场，缺集不要补猜。
 
+**对照两版分集**
+
+> $screenplay-writer 对照两个版本，找出当事人第一次亲自拒绝的那场。把预演和正叙分开，找不到就标缺口。在她回答前后各试一个集尾，接写下一集的第一轮对白，告诉我哪一刀更适合这场戏。
+
 **只调台词**
 
 > $screenplay-writer 只改母亲的对白。她想留下女儿吃饭，又不肯承认自己怕冷清。保留原有动作、女儿的答话和最后一句。
@@ -46,10 +50,11 @@ git clone https://github.com/linglong1986/screenplay-write.git .agents/skills/sc
 
 | 要解决的问题 | 方法与示范 |
 |---|---|
-| 第一集从哪里开始 | [十二部首集拆解](references/first-cases.md) · [两种写法对照](references/first-practice.md) |
+| 第一集从哪里开始 | [十三部首集拆解](references/first-cases.md) · [两种写法对照](references/first-practice.md) |
 | 一场冲突怎样推过几集 | [同题三写《末场》](references/driver-practice.md) · 人情与利益、限时接力、装傻与知情差 |
+| 一句答复放在哪一集 | [108 集与 463 集的事件对照、27 处衔接和两版《加急》](references/version-cuts.md) |
 | 剧情重复、角色被动、误会拖戏 | [问题索引](references/cases.md) · [70 个场面](references/scenes.md) |
-| 爽点怎样逐次升级 | [十二组跨集对照](references/serial-cases.md) · [两种断集与解锁后的接戏](references/serial-practice.md) |
+| 爽点怎样逐次升级 | [十三组跨集对照](references/serial-cases.md) · [两种断集与解锁后的接戏](references/serial-practice.md) |
 | 看同一组人物如何写到中段 | 《往左一点》[第一集](assets/first-original.txt) · [第18–19集试写](assets/serial-original.txt) |
 | 改编中调序、删合、换说话人 | [拆书与决策](references/source-map.md) · [七组细读](references/close-reading.md) |
 | 审稿和交付 | [逐集检查](references/episode.md) · [改稿范围](references/revision-check.md) · [正文和投稿](references/delivery.md) |
@@ -58,13 +63,14 @@ git clone https://github.com/linglong1986/screenplay-write.git .agents/skills/sc
 
 ## 同一部剧，从开场看到后续
 
-三部短剧共 44 集。F 号定位首集，B 号定位同一冲突在几集间的变化。下表列出有两种笔记的作品。集号只表示读过的区间，未提供的部分不作推断。
+四部短剧共取样 74 集。F 号定位首集，B 号定位同一冲突在几集间的变化。下表列出有两种笔记的作品。集号只表示读过的区间，未提供的部分不作推断。
 
 | 作品 | 取样 | 连读时先看哪里 |
 |---|---|---|
 | 自掏腰包，修整空地办车场 | 1–10 集 | F10、B10 · 退了钱，谁答应还可以停 |
 | 暴雨送救命心脏，全城为我亮绿灯 | 1–10、73–81 集 | F11、B11 · 人已获救，箱子还有多远才送到 |
 | 十年藏锋，一朝天下 | 1–10、82–86 集 | F12、B12 · 观众知道他在装，谁会信他演的戏 |
+| 姐妹话事人：我的婆婆我罩着 | 1–10、228–237、454–463 集 | F13、B13 · 清言替慧兰挡过一轮，慧兰自己怎样拒绝 |
 
 ## 可选的本地检查
 
@@ -73,6 +79,9 @@ git clone https://github.com/linglong1986/screenplay-write.git .agents/skills/sc
 ```sh
 python3 scripts/find_cases.py 联读
 python3 scripts/find_cases.py "联读 暴雨"
+python3 scripts/find_cases.py "联读 姐妹话事人"
+python3 scripts/find_cases.py 分集对照
+python3 scripts/find_cases.py "分集对照 233"
 python3 scripts/find_cases.py "首集 让利"
 python3 scripts/find_cases.py "长篇 装傻" --limit 1
 python3 scripts/find_cases.py 剧情驱动
