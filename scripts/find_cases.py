@@ -12,6 +12,30 @@ def sections(book):
     return {s.split('　', 1)[0]: s.strip() for s in re.split('(?m)^## ', content)[1:]}
 
 
+def paired_cases(term, limit):
+    """Pair only cards with the same work title, never by matching numbers."""
+    def title(entry):
+        heading = entry.splitlines()[0]
+        return heading.partition('　')[2].partition('｜')[0].strip()
+
+    first = sections('first-cases')
+    serials = sections('serial-cases')
+    by_title = {title(card): key for key, card in serials.items()}
+    results = []
+    for key, entry in first.items():
+        name = title(entry)
+        other = by_title.get(name)
+        if not name or not other:
+            continue
+        if not term:
+            results.append(f'{key} + {other}　{name}')
+        elif term in name or term.upper() in (key, other):
+            results.append(entry + '\n\n' + serials[other])
+            if len(results) == limit:
+                break
+    return ('\n\n' if term else '\n').join(results)
+
+
 def openings(term, limit, explicit=False):
     """Find first episodes by problem, title, or a literal scene detail."""
     table = (ROOT / 'first-episode.md').read_text(encoding='utf-8')
@@ -62,6 +86,11 @@ def search(term, limit=2):
     term = term.strip()
     if not term:
         return ''
+    pair = re.match(r'^联读(?:[\s：:]+|$)', term)
+    if pair:
+        return paired_cases(term[pair.end():].strip(), limit)
+    if term in ('剧情驱动', '同题三写'):
+        return (ROOT / 'driver-practice.md').read_text(encoding='utf-8').strip()
     key = term.upper()
     # Only read selected sections into the response, preserve editor's ordering.
     if re.fullmatch(r'[BFSMR]\d{1,3}', key):
@@ -112,11 +141,11 @@ def search(term, limit=2):
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(description='按稿件问题、作品简称或 B/F/S/M/R 编号找写法。')
-    ap.add_argument('query', help='例如 爽点设计、中后段、付费卡点、B03、首集、F09、S004 或 M27')
-    ap.add_argument('--limit', type=int, default=2, help='最多返回的场面数，默认 2')
+    ap.add_argument('query', help='例如 爽点设计、中后段、付费卡点、B03、首集、联读 暴雨、剧情驱动、F09、S004 或 M27')
+    ap.add_argument('--limit', type=int, default=2, help='最多返回的案例数，联读时按作品计，默认 2')
     args = ap.parse_args()
     if args.limit < 1:
-        ap.error('请给出大于零的场面数。')
+        ap.error('请给出大于零的案例数。')
     result = search(args.query, args.limit)
     if not result:
         ap.exit(1, '没有匹配。请缩短关键词，或查 references/cases.md、first-episode.md 或 close-reading.md。\n')
