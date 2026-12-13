@@ -9,10 +9,16 @@
 在 Codex 中向技能安装器发送下面这句话。
 
 ```text
-$skill-installer 请从 https://github.com/linglong1986/seedance-drama-production/tree/main/screenplay-writer 安装 screenplay-writer
+$skill-installer 请从 https://github.com/linglong1986/screenplay-write 的根目录（路径为 .）安装技能，安装目录名指定为 screenplay-writer。
 ```
 
-手动安装时，将本目录完整复制到项目的 `.agents/skills/screenplay-writer/`。确认 `SKILL.md` 直接位于这个文件夹内。重新打开项目后，用 `$screenplay-writer` 调用。语言精修流程 `humanizer-drama` 已内置，无需另装。只安装这个文件夹即可独立编剧。
+手动安装时，在项目根目录执行以下命令。
+
+```sh
+git clone https://github.com/linglong1986/screenplay-write.git .agents/skills/screenplay-writer
+```
+
+如果下载 ZIP，请将解压后的 `screenplay-write-main` 文件夹改名为 `screenplay-writer`，再放入项目的 `.agents/skills/`。确认 `SKILL.md` 直接位于 `.agents/skills/screenplay-writer/` 内。重启 Codex 后，用 `$screenplay-writer` 调用。语言精修流程 `humanizer-drama` 已内置，无需另装。
 
 ## 试写一场
 
@@ -43,7 +49,7 @@ $skill-installer 请从 https://github.com/linglong1986/seedance-drama-productio
 | 改编中调序、删合、换说话人 | [拆书与决策](references/source-map.md) · [七组细读](references/close-reading.md) |
 | 审稿和交付 | [逐集检查](references/episode.md) · [改稿范围](references/revision-check.md) · [正文和投稿](references/delivery.md) |
 
-按完整项目推进时，依次做定位、方案、结构、人物、前三集小样、分批续写、精修和交付。指定一场或一个问题时，直接处理该部分。要进入后续制作，可将确认过的剧本作为锁稿交给仓库里的 Seedance 制作技能。
+按完整项目推进时，依次做定位、方案、结构、人物、前三集小样、分批续写、精修和交付。指定一场或一个问题时，直接处理该部分。要进入后续制作，可将确认过的剧本作为锁稿交给 [Seedance 制作技能](https://github.com/linglong1986/seedance-drama-production)。
 
 ## 可选的本地检查
 
