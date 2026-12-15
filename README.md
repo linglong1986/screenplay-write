@@ -2,7 +2,7 @@
 
 从一个点子写到分集剧本，或把小说改成可表演的场景。原创和改编共用一个入口。改编时会核对原文、人物知情范围和改动依据。只想润色一场戏，也可以单独提出。
 
-[技能入口](SKILL.md) · [首集选切点](references/first-episode.md) · [爽点与长篇推进](references/serial.md) · [工作表](assets/workbook.md) · [语言精修](references/humanizer-drama.md)
+[技能入口](SKILL.md) · [自动挡 · 八段式共创](references/eight-beats.md) · [首集选切点](references/first-episode.md) · [爽点与长篇推进](references/serial.md) · [工作表](assets/workbook.md) · [语言精修](references/humanizer-drama.md)
 
 ## 安装
 
@@ -19,6 +19,20 @@ git clone https://github.com/linglong1986/screenplay-write.git .agents/skills/sc
 ```
 
 如果下载 ZIP，请将解压后的 `screenplay-write-main` 文件夹改名为 `screenplay-writer`，再放入项目的 `.agents/skills/`。确认 `SKILL.md` 直接位于 `.agents/skills/screenplay-writer/` 内。重启 Codex 后，用 `$screenplay-writer` 调用。语言精修流程 `humanizer-drama` 已内置，无需另装。
+
+## 自动挡 · 从一句话开始共创
+
+> $screenplay-writer 开自动挡，陪我从零写一个故事。一次问一个问题。
+
+先说你想证明什么。没有现成的答案，也可以从一件反复想起的事说起。你定主角、立场和结局。助手按价值观、人物弧光、激励事件、鸿沟、进展纠葛、两难抉择、虚假胜利、结局的顺序，和你一段段写进[故事卡](assets/story-card.md)。
+
+每段确认后才问下一段。整卡会列出七句接线、结局因果、反向测试、换人测试和生人测试。真有断处，会告诉你缺什么，给你三个改法选。确认整卡后再按委托扩分场。完整项目仍保留原有阶段和审批进度。
+
+**接着写**　`$screenplay-writer 继续上次的八段式共创，先看我已确认的故事卡，接着问上次没答完的问题。`
+
+**只查一处**　`$screenplay-writer 用八段式检查这份大纲的结局。找出主角因此失去了什么，哪一步不能证明开头的主张。先不改稿。`
+
+原有的直接写稿、改编、润色和拆片入口照常使用。已有底稿可以直接带入，不用从头填表。
 
 ## 试写一场
 
@@ -92,6 +106,8 @@ python3 scripts/check_script.py assets/serial-original.txt --start 18 --expected
 python3 scripts/check_revision.py --help
 python3 -B -m unittest discover -s tests
 ```
+
+填好[故事卡](assets/story-card.md)后，可运行 `python3 scripts/check_story_chain.py "我的故事卡.md"`。保留模板里的七个箭头和「结局因果」行。只检查这八行的顺序、句式、占位符和禁词，不自动给出「硬」的结论。
 
 格式检查只检查正文形式。案例基于已有事件记录、文字资料和部分视听抽查。付费切点是写作试案，未验证转化效果。内容审核资料供自查，实际投稿前请核对平台现行要求。
 
