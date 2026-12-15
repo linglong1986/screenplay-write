@@ -2,7 +2,7 @@
 
 从一个点子写到分集剧本，或把小说改成可表演的场景。原创和改编共用一个入口。改编时会核对原文、人物知情范围和改动依据。只想润色一场戏，也可以单独提出。
 
-[技能入口](SKILL.md) · [自动挡 · 八段式共创](references/eight-beats.md) · [首集选切点](references/first-episode.md) · [爽点与长篇推进](references/serial.md) · [工作表](assets/workbook.md) · [语言精修](references/humanizer-drama.md)
+[技能入口](SKILL.md) · [故事因果检查](references/eight-beats.md) · [首集选切点](references/first-episode.md) · [爽点与长篇推进](references/serial.md) · [工作表](assets/workbook.md) · [语言精修](references/humanizer-drama.md)
 
 ## 安装
 
@@ -20,19 +20,24 @@ git clone https://github.com/linglong1986/screenplay-write.git .agents/skills/sc
 
 如果下载 ZIP，请将解压后的 `screenplay-write-main` 文件夹改名为 `screenplay-writer`，再放入项目的 `.agents/skills/`。确认 `SKILL.md` 直接位于 `.agents/skills/screenplay-writer/` 内。重启 Codex 后，用 `$screenplay-writer` 调用。语言精修流程 `humanizer-drama` 已内置，无需另装。
 
-## 自动挡 · 从一句话开始共创
+## 从一个点子到交稿
 
-> $screenplay-writer 开自动挡，陪我从零写一个故事。一次问一个问题。
+> $screenplay-writer 我想写一对母女合开照相馆的故事。先给我一句话故事和项目定位，每个阶段等我审核。
 
-先说你想证明什么。没有现成的答案，也可以从一件反复想起的事说起。你定主角、立场和结局。助手按价值观、人物弧光、激励事件、鸿沟、进展纠葛、两难抉择、虚假胜利、结局的顺序，和你一段段写进[故事卡](assets/story-card.md)。
+完整项目按 [P01–P08](SKILL.md) 推进。[八段式](references/eight-beats.md)直接用在每次写稿和改稿里。给一个点子即可。有旧稿就从原阶段接着写。只有影响当前稿的关键决定还缺答案时，才一次问一个问题。
 
-每段确认后才问下一段。整卡会列出七句接线、结局因果、反向测试、换人测试和生人测试。真有断处，会告诉你缺什么，给你三个改法选。确认整卡后再按委托扩分场。完整项目仍保留原有阶段和审批进度。
+| 阶段 | 你会看到什么 |
+| --- | --- |
+| P01 定位 | 比较两种卖点，推荐一句话故事。谁为什么一直这样做？这回出了什么事？ |
+| P02 方案 | 沿用定位，把第一次失手、接连失去的东西、两难选择、短暂胜利和结局串起来。因果检查随方案一起审。 |
+| P03 结构 | 写到结局的全剧大纲、分集和前三集分场。按事件拆集。 |
+| P04 人物 | 依据经历、选择和代价写人物小传，核对关系与知情范围。 |
+| P05 小样 | 前三集正文。让人物在场上做出选择。 |
+| P06 续写 | 按批交正文，看上次的得失怎样逼出下一招。 |
+| P07 精修 | 用正文核对前因后果，拿掉解释后再看结局是否有说服力。 |
+| P08 交付 | 整理定稿和交付材料，内部检查记录另存。 |
 
-**接着写**　`$screenplay-writer 继续上次的八段式共创，先看我已确认的故事卡，接着问上次没答完的问题。`
-
-**只查一处**　`$screenplay-writer 用八段式检查这份大纲的结局。找出主角因此失去了什么，哪一步不能证明开头的主张。先不改稿。`
-
-原有的直接写稿、改编、润色和拆片入口照常使用。已有底稿可以直接带入，不用从头填表。
+每次只审核当前阶段的稿件，P06 按批审核。无需再批八段或另交故事卡。只想改一句台词、审一个结局或试写一场，直接说明范围即可。
 
 ## 试写一场
 
@@ -73,7 +78,7 @@ git clone https://github.com/linglong1986/screenplay-write.git .agents/skills/sc
 | 改编中调序、删合、换说话人 | [拆书与决策](references/source-map.md) · [七组细读](references/close-reading.md) |
 | 审稿和交付 | [逐集检查](references/episode.md) · [改稿范围](references/revision-check.md) · [正文和投稿](references/delivery.md) |
 
-按完整项目推进时，依次做定位、方案、结构、人物、前三集小样、分批续写、精修和交付。指定一场或一个问题时，直接处理该部分。要进入后续制作，可将确认过的剧本作为锁稿交给 [Seedance 制作技能](https://github.com/linglong1986/seedance-drama-production)。
+要进入后续制作，可将确认过的剧本作为锁稿交给 [Seedance 制作技能](https://github.com/linglong1986/seedance-drama-production)。
 
 ## 同一部剧，从开场看到后续
 
@@ -107,7 +112,7 @@ python3 scripts/check_revision.py --help
 python3 -B -m unittest discover -s tests
 ```
 
-填好[故事卡](assets/story-card.md)后，可运行 `python3 scripts/check_story_chain.py "我的故事卡.md"`。保留模板里的七个箭头和「结局因果」行。只检查这八行的顺序、句式、占位符和禁词，不自动给出「硬」的结论。
+如需检查 P02 方案中[七句接线与结局因果](assets/story-card.md)的书写格式，可运行 `python3 scripts/check_story_chain.py "P02-方案.md"`。脚本检查这八行的顺序、句式、占位符和禁词，无法判定剧情是否成立。
 
 格式检查只检查正文形式。案例基于已有事件记录、文字资料和部分视听抽查。付费切点是写作试案，未验证转化效果。内容审核资料供自查，实际投稿前请核对平台现行要求。
 
