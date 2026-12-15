@@ -39,6 +39,8 @@ def check(text,start=1,expected=None,longform=False):
     for i,s in enumerate(rows,1):
         if not s:
             continue
+        if "*" in s:
+            issue(i,"ASTERISK","纯正文请移除星号和 Markdown 强调标记")
         if re.fullmatch(r"第[一二三四五六七八九十零百千〇两]+集",s):
             if ep and not ended:issue(i,"ENDING","上一集缺少（本集完）")
             ep+=1
@@ -97,14 +99,18 @@ def check(text,start=1,expected=None,longform=False):
         if d:
             vo,speaker,hint,line=d.groups()
             if speaker not in cast:issue(i,"SPEAKER","发声人物未列入名单 "+speaker)
+            if not hint.strip():
+                issue(i,"CUE","人物提示不能为空")
             if "VO" in hint or (vo and "OS" in hint) or ("OS" in hint and hint!="OS"):
                 issue(i,"VOICE","区分人物（OS）与【VO】人物（提示）")
             dialogues[line].append(i)
             count+=1
-        elif s.startswith("【VO】") and "：" not in s and "（" not in s and len(s)>4:
+        elif re.fullmatch(r"【VO】[^：:（）()]+",s):
             count+=1
-        elif s.startswith(("【VO】","【OS】")) or "：" in s and not s.startswith("【"):
+        elif s.startswith(("【VO】","【OS】")) or (not s.startswith("【") and re.search(r"[：:]",s)):
             issue(i,"DIALOGUE","检查人物（提示）：台词或画外声格式")
+        elif re.match(r"【(?:内部说明|内部记录|审稿意见|总结|估时|来源)[:：】]",s):
+            issue(i,"NOT_BODY","内部说明应与纯正文分开")
         elif not re.match(r"【[^】]+】",s):
             issue(i,"UNKNOWN","未识别行，请检查动作符号和对白格式","WARN")
     if not ep:issue(1,"NO_EPISODE","未发现合法中文集标题")

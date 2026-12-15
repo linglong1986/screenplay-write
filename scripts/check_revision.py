@@ -7,22 +7,31 @@ import re
 import sys
 
 DIALOGUE = re.compile(r'^(?P<vo>【VO】)?(?P<name>[^：:（(\s【】△]{1,32})(?P<hint>（[^）]*）|\([^)]*\))?\s*[：:](?P<line>.*)$')
+TIME = r'(?:\d{1,2}:)?\d{1,2}:\d{2}(?:[.,:]\d{1,3})?'
+TIME_PREFIX = re.compile(rf'^(?:\[{TIME}\]|【{TIME}】|{TIME}(?!\d))\s*')
+METADATA = re.compile(r'^(?:出场人物|人物|场次|场号|集号|时间|时码|地点|字幕|标题|剧名|备注|说明)\s*[：:]')
 NUMBER = re.compile(r'[0-9０-９]+(?:[.,，．][0-9０-９]+)*|[零〇一二三四五六七八九十百千万亿两半]+(?=元|万|亿|天|年|次|遍|号|个|点|时|秒|分|周|块|岁|月|成|折)')
 TERMS = re.compile(r'可能|也许|大概|或许|听说|据说|据称|肯定|一定|已经|还没|没|不|从未|未必|不能|别|只有|如果|最多|至少|以上|以下|超过|计划|打算|明早|昨天|明天|今天|周[一二三四五六日天]|现在|到账|借给|欠|承诺')
 
 def parse(line):
-    t=line.strip()
-    if t.startswith(('出场人物：','出场人物:','人物：','场次：','时间：','地点：')):
+    t=line.lstrip()
+    offset=len(line)-len(t)
+    # Remove the timestamp only for parsing. Keep its exact text in the protected prefix.
+    stamp=TIME_PREFIX.match(t)
+    if stamp:
+        offset+=stamp.end()
+        t=t[stamp.end():]
+    if METADATA.match(t):
         return ('fixed',line,'',line)
     if t.startswith('△'):
-        return ('action','△','',t[1:])
+        return ('action',line[:offset+1],'',t[1:])
     m=DIALOGUE.fullmatch(t)
-    if m:
+    if m and not m['name'].isdecimal():
         hint=m['hint'] or ''
         medium='VO' if m['vo'] else ('OS' if 'OS' in hint.upper() else '现场')
-        return ('dialogue',line[:line.rfind(t)+m.start('line')],(m['name'],medium),m['line'])
+        return ('dialogue',line[:offset+m.start('line')],(m['name'],medium),m['line'])
     if t.startswith('【VO】'):
-        return ('audio','【VO】','',t[4:])
+        return ('audio',line[:offset+4],'',t[4:])
     return ('fixed',line,'',line)
 
 def compare(before,after,scope='language',speaker=None,locks=()):
@@ -53,17 +62,18 @@ def compare(before,after,scope='language',speaker=None,locks=()):
         if k=='fixed' or (scope=='action' and k!='action') or (scope=='dialogue' and k!='dialogue'):
             add(errors,'SCOPE',i,'改动了范围外或无法识别的行')
             continue
-        if k=='dialogue':
-            if identity!=identity2:
-                add(errors,'SPEAKER_OR_VOICE',i,'发声人或 OS、VO 声源改变')
-            elif head!=head2:
-                add(errors,'CUE',i,'人物提示或对白前缀改变')
-            if speaker and identity[0]!=speaker:
-                add(errors,'OTHER_SPEAKER',i,'指定角色以外的台词发生变化')
+        if identity!=identity2:
+            add(errors,'SPEAKER_OR_VOICE',i,'发声人或 OS、VO 声源改变')
+        elif head!=head2:
+            add(errors,'CUE',i,'时码、人物提示或行前缀改变')
+        if k=='dialogue' and speaker and identity[0]!=speaker:
+            add(errors,'OTHER_SPEAKER',i,'指定角色以外的台词发生变化')
         if body.strip() and not body2.strip():
             add(errors,'MISSING_TEXT',i,'动作或台词被清空')
         if re.findall(r'【[^】]*】',body)!=re.findall(r'【[^】]*】',body2):
             add(errors,'TECH',i,'行内技术标记或字幕发生变化')
+        if re.findall(TIME,body)!=re.findall(TIME,body2):
+            add(errors,'TIMECODE',i,'行内时码或时间发生变化')
         for rule,pattern in [('NUMBER',NUMBER),('MEANING',TERMS)]:
             u,v=pattern.findall(body),pattern.findall(body2)
             if u!=v:add(review,rule,i,{'原稿':u,'修订':v})

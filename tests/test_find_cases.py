@@ -11,6 +11,17 @@ def ids(result):
 
 
 class FindCasesTest(unittest.TestCase):
+    def test_one_case_by_default_and_comparison_on_request(self):
+        self.assertEqual(ids(find_cases.search("爽点设计")), ["B03"])
+        self.assertEqual(ids(find_cases.search("爽点设计", 2)), ["B03", "B07"])
+        for query in ("照顾", "M01"):
+            self.assertEqual(len(re.findall(r"^S\d{3}　", find_cases.search(query), re.M)), 1)
+        self.assertEqual(len(find_cases.search("联读", 1).splitlines()), 1)
+        self.assertEqual(len(find_cases.search("联读").splitlines()), 4)
+        for query in ("首集", "跨集"):
+            self.assertEqual(len(ids(find_cases.search(query, 2))), 2)
+        self.assertEqual(len(re.findall(r"^.{1,2}　《", find_cases.search("同一", 1), re.M)), 1)
+
     def test_indexes_and_card_ids_agree(self):
         for query, book in [('首集', 'first-cases'), ('跨集', 'serial-cases')]:
             with self.subTest(query=query):

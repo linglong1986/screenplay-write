@@ -10,7 +10,8 @@ SECTION = re.compile(r"^#{1,6}\s+(?:二、\s*)?七句接线与结局因果\s*$")
 FENCE = re.compile(r"^(`{3,}|~{3,})")
 ENTRY = re.compile(r"^\s*-\s+(\d+\s*→\s*\d+|结局因果)(?=[\s：:]|$)\s*[：:]?(.*)$")
 SENTENCE = re.compile(r"因为上一段里，(.+?)，所以这一段(.+?)不得不(.+)。")
-FORBIDDEN = (
+PLACEHOLDER = re.compile(r"[【】]|待填|待核|待补|占位符|TODO|TBD|XXXX|[〈<]填写|…|\.{3}|_{2,}", re.I)
+REVIEW_TERMS = (
     "成长 救赎 领悟 释怀 放下 学会 明白 懂得 觉醒 勇气 希望 爱 梦想 坚持 自我 人性 内心 升华 内核"
 ).split()
 EXPLANATIONS = (
@@ -48,7 +49,8 @@ def event_lines(text):
     return rows
 
 
-def check(text):
+def check(text, *, warnings=None):
+    """Return blocking format issues. Optionally collect words needing a contextual review."""
     issues = []
     labels = []
     for line_no, parts in event_lines(text):
@@ -57,16 +59,19 @@ def check(text):
         prefix = f"第 {line_no} 行（{label}）"
         sentence = SENTENCE.fullmatch(body) if label != "结局因果" else None
         fields = sentence.groups() if sentence else (body,)
-        placeholder = re.search(r"[【】]|待填|待核|…|\.{3}|_{2,}", body)
+        placeholder = PLACEHOLDER.search(body)
         if placeholder or any(not any(map(str.isalnum, field)) for field in fields):
             issues.append(prefix + "还缺具体内容。")
         elif label != "结局因果" and not sentence:
             issues.append(prefix + "请按「因为上一段里，…，所以这一段…不得不…。」补写。")
         elif not body.endswith("。") or re.search(r"[。！？]", body[:-1]):
             issues.append(prefix + "请写成一个完整陈述句。")
-        hits = [term for term in FORBIDDEN + EXPLANATIONS if term in body]
+        hits = [term for term in EXPLANATIONS if term in body]
         if hits:
             issues.append(prefix + "请改写为具体事件，命中「" + "、".join(hits) + "」。")
+        terms = [term for term in REVIEW_TERMS if term in body]
+        if terms and warnings is not None:
+            warnings.append(prefix + "请复核「" + "、".join(terms) + "」是否用结论代替了动作。姓名和具体动作可保留。")
     if tuple(labels) != LABELS:
         issues.insert(0, "应依次写 " + "、".join(LABELS) + "。实际找到 " +
                       ("、".join(labels) or "零行，请使用 T04 模板的项目符号格式") + "。")
@@ -77,10 +82,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("plan", type=Path, help="含 T04 接线小节或仅含八行的 UTF-8 文件")
     args = parser.parse_args()
+    warnings = []
     try:
-        issues = check(args.plan.read_text(encoding="utf-8-sig"))
+        issues = check(args.plan.read_text(encoding="utf-8-sig"), warnings=warnings)
     except (OSError, UnicodeError) as exc:
         parser.error(str(exc))
+    for warning in warnings:
+        print("提醒　" + warning)
     if issues:
         print("\n".join(issues))
         return 1

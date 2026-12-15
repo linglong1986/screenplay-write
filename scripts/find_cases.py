@@ -5,6 +5,7 @@ import re
 
 ROOT = Path(__file__).resolve().parents[1] / 'references'
 BOOKS = dict(S='scenes', M='mechanisms', R='risks', F='first-cases', B='serial-cases')
+DEFAULT_CASES = 1
 
 
 def sections(book):
@@ -20,6 +21,8 @@ def paired_cases(term, limit):
 
     first = sections('first-cases')
     serials = sections('serial-cases')
+    if term and limit is None:
+        limit = DEFAULT_CASES
     by_title = {title(card): key for key, card in serials.items()}
     results = []
     for key, entry in first.items():
@@ -31,8 +34,8 @@ def paired_cases(term, limit):
             results.append(f'{key} + {other}　{name}')
         elif term in name or term.upper() in (key, other):
             results.append(entry + '\n\n' + serials[other])
-            if len(results) == limit:
-                break
+        if len(results) == limit:
+            break
     return ('\n\n' if term else '\n').join(results)
 
 
@@ -46,7 +49,7 @@ def openings(term, limit, explicit=False):
         return chapter
     if not term or term in ('开篇', '开场', '切入点', '开篇切入点', '开场切入点', '开篇切入点和剧情推动方法'):
         return '首集开篇与剧情推进 · 按问题查 F 编号\n' + '\n'.join(
-            f'{k}　{label}　{action}' for label, k, action, warning in rows)
+            f'{k}　{label}　{action}' for label, k, action, warning in rows[:limit])
     cards = sections('first-cases')
     matches = [k for k, entry in cards.items()
                if term in entry.splitlines()[0].split('｜')[0]]
@@ -54,7 +57,7 @@ def openings(term, limit, explicit=False):
         matches = [k for label, k, action, warning in rows if term in label.split('、')]
     if explicit and not matches:
         matches = [k for k, entry in cards.items() if term in entry]
-    return '\n\n'.join(cards[k] for k in matches[:limit])
+    return '\n\n'.join(cards[k] for k in matches[:limit or DEFAULT_CASES])
 
 
 def serial(term, routes, limit):
@@ -66,7 +69,8 @@ def serial(term, routes, limit):
             for row in routes.splitlines() if re.search(r'\| B\d{2} ', row)]
     cards = sections('serial-cases')
     if prefix and not term:
-        return '\n'.join(v.splitlines()[0] for v in cards.values())
+        return '\n'.join(v.splitlines()[0] for v in list(cards.values())[:limit])
+    limit = limit or DEFAULT_CASES
     for labels, ids, action in rows:
         if term in labels.split('、'):
             out = [term + '　' + action]
@@ -103,10 +107,12 @@ def version_cuts(episode=None):
     return ''
 
 
-def search(term, limit=2):
+def search(term, limit=None):
     term = term.strip()
     if not term:
         return ''
+    # Leave the limit unset for full directories. Specific problems open one case by default.
+    count = limit or DEFAULT_CASES
     pair = re.match(r'^联读(?:[\s：:]+|$)', term)
     if pair:
         return paired_cases(term[pair.end():].strip(), limit)
@@ -128,7 +134,7 @@ def search(term, limit=2):
         ids = re.findall(r'S\d{3}', item)
         if not ids:
             ids = [k for k, v in scenes.items() if key in v.splitlines()[2]]
-        return '\n\n'.join([item] + [scenes[k] for k in ids[:limit]])
+        return '\n\n'.join([item] + [scenes[k] for k in ids[:count]])
     first = re.match(r'^(首集|第一集|第1集|开篇|开场)[\s：:]*', term)
     if first:
         found = openings(term[first.end():].strip(), limit, True)
@@ -148,27 +154,28 @@ def search(term, limit=2):
         label, ids, use, test, warnings = choices[0]
         intro = f'{label}\n{use}\n复验　{test}\n风险　{warnings}'
         matches = re.findall(r'S\d{3}', ids)
-        return '\n\n'.join([intro] + [scenes[k] for k in matches[:limit]])
+        return '\n\n'.join([intro] + [scenes[k] for k in matches[:count]])
     # Include close readings when the user searches for a title or unique incident.
     deep = (ROOT / 'close-reading.md').read_text(encoding='utf-8')
     entries = re.split('(?m)^## ', deep)[1:]
-    if any(term in e.splitlines()[0] for e in entries):
-        return '\n\n'.join(e.strip() for e in entries if term in e.splitlines()[0])
+    readings = [e.strip() for e in entries if term in e.splitlines()[0]]
+    if readings:
+        return '\n\n'.join(readings[:count])
     found = openings(term, limit)
     if found:
         return found
     matches = sorted((v for v in scenes.values() if key in v.upper()),
                      key=lambda v: key not in v.splitlines()[0].upper())
-    return ('\n\n'.join(matches[:limit]) or openings(term, limit, True)
+    return ('\n\n'.join(matches[:count]) or openings(term, limit, True)
             or serial('跨集 ' + term, routes, limit))
 
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(description='按稿件问题、作品简称或 B/F/S/M/R 编号找写法。')
     ap.add_argument('query', help='例如 爽点设计、中后段、付费卡点、B03、首集、联读 暴雨、分集对照 233、剧情驱动、F09、S004 或 M27')
-    ap.add_argument('--limit', type=int, default=2, help='最多返回的案例数，联读时按作品计，默认 2')
+    ap.add_argument('--limit', type=int, help='最多返回的案例数，联读按作品计。默认取 1 个，目录默认列全')
     args = ap.parse_args()
-    if args.limit < 1:
+    if args.limit is not None and args.limit < 1:
         ap.error('请给出大于零的案例数。')
     result = search(args.query, args.limit)
     if not result:

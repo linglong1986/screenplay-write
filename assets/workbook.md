@@ -1,6 +1,6 @@
 # 编剧工作表 T01–T20
 
-按任务选表。同一张表出现两种模式时只填当前一栏。T05 至 T20 的事件 ID，原创使用自创事件编号，改编关联原著事件与 AD 决定。单项润色不要求立项。工作表内容不混入投稿正文。
+按任务选表。同一张表出现两种模式时只填当前一栏。T05 至 T20 的事件 ID，原创使用自创事件编号，改编关联原著事件与 AD 决定。阶段与批次按[推进与恢复](../references/workflow.md)交审。明确授权连续执行时，记录范围和实际引用版本，中间稿不填用户已批准。单项润色不要求立项。工作表内容不混入投稿正文。
 
 ## T01 项目、模式与边界（S00）
 
@@ -63,7 +63,7 @@ P01 依据 T02 写[第 1–3 段](story-card.md)。用一件旧办法曾奏效�
 
 ## T04 讲法与取舍决定（S03）
 
-P02 引用 T03 已通过的定位，写[第 4–8 段及逐环核验](story-card.md)。串起首次落空、逐次升级、两难、短暂胜利与最终行动。把完整故事、七句接线、结局因果及[三项测试](../references/eight-beats.md)的依据并入同版方案。长表留在本版工作记录，T18 摘要只报关键选择、断处和待核项。
+P02 引用已通过或获授权接续的 T03 定位，写[第 4–8 段及逐环核验](story-card.md)。串起首次落空、逐次升级、两难、短暂胜利与最终行动。把完整故事、七句接线、结局因果及[三项测试](../references/eight-beats.md)的依据并入同版方案。长表留在本版工作记录，T18 摘要只报关键选择、断处和待核项。
 
 进入分集前按[专项设计](../references/serial.md)定一次主回报。观众最盼谁亲自做什么 / 起初为什么难 / 何时第一次做到 / 中段怎样增加代价或换决定人 / 结局用哪一幕作答。改编标原文与允许调整的范围。
 
@@ -117,7 +117,7 @@ P03 用 T04 里的行动、结果和代价定位事件 ID。一段可跨集，�
 
 ## T06 单集卡与场景卡（S04—08）
 
-按本次授权和已通过的方案拆场。逐场对照地点、在场者、事件和场末变化。删去无变化的可删场次，核对删后下一场的起因。
+在本次授权范围内，按已通过或获授权接续的方案拆场。逐场对照地点、在场者、事件和场末变化。删去无变化的可删场次，核对删后下一场的起因。
 
 课程用法（按需）　遇到高成本场面时并列原方案和可制作的替代方案，核对两版由谁见证、观众看到了什么、后文还能据此做什么。
 
@@ -251,13 +251,13 @@ HARD未解决数量 / 阻止提交事项：
 是否满足投稿条件：待编剧签审 / 是 / 否及原因
 ```
 
-## T14 检查点（每完成10集，或任何主动中断时）
+## T14 检查点（每完成10集、阶段或批次末、主动中断时）
 
-T14 是[项目状态](state.json)的快照。`approval_stage`、`batch_id`、`stage_status` 和 `user_confirmation_record` 分别对应 `current_stage`、`current_batch`、`status` 和 `user_confirmation`。`phase` 填当前阶段内正在做的 S 工序。按[推进与恢复](../references/workflow.md)记录缺口与下一步。
+T14 是[项目状态](state.json)的快照。`approval_stage`、`batch_id`、`stage_status` 和 `user_confirmation_record` 分别对应 `current_stage`、`current_batch`、`status` 和 `user_confirmation`。`current_version` 和 `explicit_user_exceptions` 按原字段保存。`phase` 填当前阶段内正在做的 S 工序。按[推进与恢复](../references/workflow.md)记录缺口与下一步。
 
 ```json
 {
-  "schema_version": "1.0",
+  "schema_version": "1.1",
   "project": "待填",
   "creation_mode": null,
   "mode_reason": null,
@@ -265,10 +265,12 @@ T14 是[项目状态](state.json)的快照。`approval_stage`、`batch_id`、`st
   "phase": null,
   "approval_stage": null,
   "batch_id": null,
+  "current_version": null,
   "stage_status": "not_started",
   "awaiting_confirmation_version": null,
   "last_user_approved_version": null,
   "user_confirmation_record": null,
+  "explicit_user_exceptions": [],
   "baseline_version": "待填",
   "completed_episodes": [],
   "last_verified_episode": null,
@@ -294,7 +296,9 @@ T14 是[项目状态](state.json)的快照。`approval_stage`、`batch_id`、`st
 }
 ```
 
-恢复时先查文件和哈希，再读最近退出状态、未回收伏笔、用户新改定。只重做哈希/上游变化影响的部分；不能从空白默认重新生成全剧。
+`current_version` 始终指向正在写、正在修或已交审的实际版本。仅待审时填 `awaiting_confirmation_version`。例如从 P02-v3 修到 v4 途中暂停，当前版本记 P02-v4，基线仍为 P02-v3，待审版本留空。
+
+恢复时先查文件和哈希，再读最近退出状态、未回收伏笔、用户新改定。旧检查点缺字段时，从项目状态、实际稿件和用户原话补核。不能用基线、上次批准或待审版号猜当前稿，无法核实的授权不延续。只重做哈希/上游变化影响的部分；不能从空白默认重新生成全剧。
 
 完整阶段状态结构见[阶段状态空白模板](state.json)。待确认不等于已批准，用户确认必须绑定阶段、批次和实际版本。恢复时用真实记录，空白模板不能覆盖原进度。
 
@@ -434,7 +438,7 @@ OS补的独有判断、动机或计划 / 下一步行动位置：
 ```text
 项目 / 阶段P编号 / 对应S工序 / 当前批次及集数（如适用）：
 创作模式与理由（首次或切换时）/ 本次任务与授权范围：
-本轮产物版本 / 已确认上游版本及哈希：
+本轮产物版本 / 已确认上游版本及哈希 / 授权接续的上游版本与授权范围：
 实际交付文件及阅读入口：
 建议用户确认的核心决定 / 推荐与备选的得失：
 自审范围与方法 / 自审者（如同一助手自审，明确写）：
@@ -447,9 +451,9 @@ T20人物代入、趣味保留与防简介化 / 已核证据 / 修订 / 真实�
 本次已保存的状态、决定、修订、反馈与检查点文件：
 新增案例候选 / 建议入库的ID、版本和范围 / SOP改进建议（无则写无）：
 未解决阻塞 / 非阻塞待核（分别填写，无则写无）：
-当前状态：awaiting_confirmation / needs_input（不得提前填approved）
+当前状态：交审 awaiting_confirmation / 缺关键输入 needs_input / 授权接续 in_progress（不得提前填approved）
 下一阶段或批次 / 进入条件 / 尚未开始：
-待用户确认：当前版本及其决定；或需要解决的具体问题。
+需用户回复时填写待确认的版本及其决定，或需要解决的具体问题。
 
 收到真实用户回复后才填写：
 用户原话 / 真实消息定位或时间（无定位不杜撰）：

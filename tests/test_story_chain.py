@@ -38,17 +38,43 @@ class StoryChainTest(unittest.TestCase):
             with self.subTest(bad=bad):
                 self.assertTrue(chain.check("\n".join(bad)))
 
-    def test_banned_terms_on_both_kinds_of_line(self):
-        terms = re.search(r"接线禁词\*\*　([^。]+)", GUIDE).group(1).split("、")
+    def test_review_words_and_banned_explanations_on_both_kinds_of_line(self):
+        terms = re.search(r"接线复核词\*\*　([^。]+)", GUIDE).group(1).split("、")
         phrases = re.findall("「([^」]+)」", GUIDE.split("判断因果时禁用")[1].split("。")[0])
-        self.assertCountEqual(terms, chain.FORBIDDEN)
+        self.assertCountEqual(terms, chain.REVIEW_TERMS)
         self.assertCountEqual(phrases, chain.EXPLANATIONS)
         for term in terms + phrases:
             for index in (0, -1):
                 with self.subTest(term=term, index=index):
                     rows = filled_lines()
                     rows[index] = rows[index].replace("小李", term)
-                    self.assertIn(term, chain.check("\n".join(rows))[0])
+                    warnings = []
+                    issues = chain.check("\n".join(rows), warnings=warnings)
+                    if term in phrases:
+                        self.assertIn(term, issues[0])
+                    else:
+                        self.assertFalse(issues)
+                        self.assertIn(term, warnings[0])
+
+    def test_names_and_physical_actions_do_not_block_delivery(self):
+        rows = filled_lines()
+        rows[0] = rows[0].replace("小李", "李爱华")
+        rows[-1] = "- 结局因果　李爱华放下钥匙，关门离开。"
+        warnings = []
+        self.assertEqual(chain.check("\n".join(rows), warnings=warnings), [])
+        self.assertIn("第 1 行", warnings[0])
+        self.assertIn("放下", warnings[1])
+
+    def test_unfilled_content_fails_in_chain_and_ending(self):
+        for marker in ("待补", "TODO", "todo", "TBD", "〈填写〉", "占位符", "xxxx"):
+            for index in (0, -1):
+                with self.subTest(marker=marker, index=index):
+                    rows = filled_lines()
+                    if index == -1:
+                        rows[index] = f"- 结局因果　{marker}。"
+                    else:
+                        rows[index] = rows[index].replace("步行", marker)
+                    self.assertIn("具体内容", chain.check("\n".join(rows))[0])
 
     def test_guide_and_form_share_the_same_eight_beats(self):
         headings = re.findall(r"^### ([1-8] .+)$", GUIDE, re.M)
@@ -94,6 +120,10 @@ class StoryChainTest(unittest.TestCase):
         self.assertEqual(state["current_stage"], "P01")
         self.assertEqual(state["workflow_mode"], "automatic_within_stage_confirm_between_stages")
         self.assertIsNone(checkpoint["approval_stage"])
+        for key in ("current_version", "explicit_user_exceptions", "serial_review"):
+            self.assertEqual(checkpoint[key], state[key])
+        self.assertIn("awaiting_confirmation_version", checkpoint)
+        self.assertIn("last_user_approved_version", checkpoint)
         for record in (state, checkpoint):
             self.assertNotIn("story_card", record)
             self.assertIn("open_dependencies", record)
