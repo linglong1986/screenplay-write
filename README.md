@@ -2,7 +2,7 @@
 
 从一个点子写到分集剧本，或把小说改成可表演的场景。原创和改编共用一个入口。改编时会核对原文、人物知情范围和改动依据。只想润色一场戏，也可以单独提出。
 
-[技能入口](SKILL.md) · [故事因果检查](references/eight-beats.md) · [首集选切点](references/first-episode.md) · [爽点与长篇推进](references/serial.md) · [工作表](assets/workbook.md) · [语言精修](references/humanizer-drama.md)
+[技能入口](SKILL.md) · [故事因果检查](references/eight-beats.md) · [首集选切点](references/first-episode.md) · [爽点与长篇推进](references/serial.md) · [工作表](assets/workbook.md) · [语言精修](references/humanizer-drama.md) · [台词容量与节奏](references/dialogue-density.md)
 
 ## 安装
 
@@ -91,6 +91,14 @@ git clone https://github.com/linglong1986/screenplay-write.git .agents/skills/sc
 | 十年藏锋，一朝天下 | 1–10、82–86 集 | F12、B12 · 观众知道他在装，谁会信他演的戏 |
 | 姐妹话事人：我的婆婆我罩着 | 1–10、228–237、454–463 集 | F13、B13 · 清言替慧兰挡过一轮，慧兰自己怎样拒绝 |
 
+## 短剧台词容量与节奏
+
+> $screenplay-writer 只查这批稿子的台词节奏。分开统计现场对白、OS 和人物 VO，找出最需要读演的一处。保留已定原话，只给定位和理由。
+
+只做大纲时检查事件、必要信息和反应时间，不为凑统计试写。已有正文时，按集记录条数、字数、发言轮次、最长一条和人物分布。动作、字幕和纯音效单列。读演后再判断节奏。外部样本区间默认关闭，不设统一条数配额。
+
+[专项说明](references/dialogue-density.md)包括 P01–P08 用法、统计口径、分集时长输入和来源限制。统计只读本地文件，输出 JSON，不修改剧本。
+
 ## 可选的本地检查
 
 在本目录使用 Python 3.9 或以上版本，无需额外安装依赖。
@@ -108,6 +116,8 @@ python3 scripts/find_cases.py 爽点设计 --limit 1
 python3 scripts/find_cases.py 付费卡点
 python3 scripts/check_script.py assets/first-original.txt --expected-episodes 1
 python3 scripts/check_script.py assets/serial-original.txt --start 18 --expected-episodes 2
+python3 scripts/analyze_dialogue.py assets/sample-original.txt
+python3 scripts/analyze_dialogue.py assets/serial-original.txt --start 18 --expected-episodes 2
 python3 scripts/check_revision.py --help
 python3 -B -m unittest discover -s tests
 ```

@@ -1,0 +1,224 @@
+#!/usr/bin/env python3
+"""逐集统计 O2 纯正文的台词与声源。只读本地文件，输出 JSON，不评分或改稿。"""
+import argparse
+import json
+import math
+from pathlib import Path
+import re
+from statistics import median
+import sys
+
+if __package__:
+    from . import check_script as fmt
+else:
+    import check_script as fmt
+
+
+CHANNELS = ("dialogue", "os", "vo")
+SUBTITLE = re.compile(r"【字幕[：:]([^】]*)】")
+MARK = re.compile(r"【[^】]*】")
+END = re.compile(r'[。！？!?…]+[”’」』）"\']*')
+MEASURED = ("readthrough", "cut")
+
+
+def counts():
+    return dict(entries=0, han=0, characters=0)
+
+
+def speech():
+    return dict(**counts(), sentences_approx=0, turns=0, longest=None)
+
+
+def episode(number, context):
+    segment = "first" if number == 1 else "opening" if number <= 3 else "later"
+    return dict(episode=number, segment=segment, context=context,
+                **{key: speech() for key in (*CHANNELS, "spoken")},
+                speakers={}, action_rows=0, sound_rows=0, subtitles=counts())
+
+
+def add(counter, value):
+    counter["entries"] += 1
+    for key in ("han", "characters"):
+        counter[key] += value[key]
+
+
+def length(text):
+    return dict(han=len(fmt.HAN_RE.findall(text)), characters=len("".join(text.split())))
+
+
+def record(ep, match, previous, scene, row):
+    vo, speaker, cue, payload = match.groups()
+    channel = "vo" if vo else "os" if cue == "OS" else "dialogue"
+    payload = MARK.sub("", payload).strip()
+    identity = speaker, channel
+    if not payload:
+        return previous
+    size = length(payload)
+    parts = END.split(payload)
+    sentences = sum(1 for part in parts if part.strip())
+    for stats in (ep[channel], ep["spoken"]):
+        add(stats, size)
+        stats["sentences_approx"] += sentences
+        stats["turns"] += int(previous != identity)
+        if stats["longest"] is None or size["han"] > stats["longest"]["han"]:
+            stats["longest"] = dict(**size, speaker=speaker, channel=channel, scene=scene, line=row)
+    person = ep["speakers"].setdefault(speaker, {})
+    for key in (channel, "spoken"):
+        add(person.setdefault(key, counts()), size)
+    return identity
+
+
+def parse_episodes(text, start, context):
+    """格式检查通过后才调用，保留原行号和场号。"""
+    episodes = []
+    for row, raw in enumerate(text.splitlines(), 1):
+        line = raw.strip()
+        if not line:
+            continue
+        if fmt.EPISODE_RE.fullmatch(line):
+            number = start + len(episodes)
+            ep = episode(number, context.get(str(number), {}))
+            episodes.append(ep)
+            continue
+        header = fmt.SCENE_RE.fullmatch(line)
+        if header:
+            scene = header[1] + "-" + header[2]
+            previous = None
+            continue
+        if line.startswith("出场人物：") or line == "（本集完）":
+            continue
+        for caption in SUBTITLE.findall(line):
+            add(ep["subtitles"], length(caption))
+        if line.startswith("△"):
+            ep["action_rows"] += 1
+        elif fmt.SOUND_RE.fullmatch(line):
+            ep["sound_rows"] += 1
+        else:
+            match = fmt.DIALOGUE_RE.fullmatch(line)
+            if match:
+                previous = record(ep, match, previous, scene, row)
+    return episodes
+
+
+def validate_context(context, start, count):
+    if not isinstance(context, dict):
+        raise ValueError("分集资料应为以实际集号为键的 JSON 对象")
+    known = {str(i) for i in range(start, start + count)}
+    for number, info in context.items():
+        if number not in known or not isinstance(info, dict):
+            raise ValueError("分集资料需对应本批实际集号，每集填写一个对象")
+        if set(info) - {"kind", "target_seconds", "seconds", "source"}:
+            raise ValueError(f"第{number}集有未知字段，请核对分集资料")
+        if "kind" in info and (not isinstance(info["kind"], str) or not info["kind"].strip()):
+            raise ValueError(f"第{number}集 kind 应为非空文本")
+        for key in ("target_seconds", "seconds"):
+            if key in info:
+                value = info[key]
+                if type(value) not in (float, int) or not math.isfinite(value) or value <= 0:
+                    raise ValueError(f"第{number}集 {key} 应为有限正数")
+        if "seconds" in info or "source" in info:
+            if "seconds" not in info or info.get("source") not in (*MEASURED, "estimate"):
+                raise ValueError(f"第{number}集 seconds 与 source 必须成对，来源为 readthrough、cut 或 estimate")
+
+
+def review_band(entries):
+    # 我爱剧本公开的四分位点为 9 和 17。更高的分段仅为人工复核提示。
+    if entries <= 8:
+        return "0–8", "查动作和静默是否交付了关键信息，保留有效留白"
+    if entries <= 17:
+        return "9–17", "查单条长度与听者回应，条数居中也可能超时"
+    if entries <= 25:
+        return "18–25", "区分短促接招、解释和画面复述"
+    if entries <= 35:
+        return "26–35", "按场查换招、抢话和反应时间"
+    return "36+", "连读全段，核分行口径、实测时长与重复信息"
+
+
+def comparable_groups(episodes):
+    """同一输入稿内，按集段、集型、目标时长比较，保留样本集号。"""
+    groups = {}
+    for ep in episodes:
+        info = ep["context"]
+        if "kind" in info and "target_seconds" in info:
+            key = ep["segment"], info["kind"], info["target_seconds"]
+            groups.setdefault(key, []).append(ep)
+    results = []
+    for (segment, kind, target), rows in groups.items():
+        if len(rows) < 2:
+            continue
+        medians = {}
+        for key in ("dialogue", "spoken"):
+            medians[key] = {field: median(ep[key][field] for ep in rows)
+                            for field in ("entries", "han")}
+        for ep in rows:
+            ep["delta_from_median"] = {
+                key: {field: ep[key][field] - value for field, value in values.items()}
+                for key, values in medians.items()
+            }
+        results.append(dict(segment=segment, kind=kind, target_seconds=target,
+                            episodes=[ep["episode"] for ep in rows], medians=medians))
+    return results
+
+
+def summarize(episodes, reference):
+    for ep in episodes:
+        info = ep["context"]
+        for key in (*CHANNELS, "spoken"):
+            stats = ep[key]
+            n = stats["entries"]
+            stats["mean_han"] = round(stats["han"] / n, 2) if n else None
+            if info.get("source") in MEASURED:
+                stats["per_minute"] = {k: round(stats[k] * 60 / info["seconds"], 2)
+                                       for k in ("entries", "han")}
+        if reference:
+            band, hint = review_band(ep[reference]["entries"])
+            ep["review"] = dict(basis=reference, band=band, hint=hint)
+    return comparable_groups(episodes)
+
+
+def analyze(text, start=1, expected=None, context=None, reference=None):
+    checked = fmt.check(text, start, expected)
+    report = dict(scope="仅作定位。条数、动作行及完全相同的长句不能判定时长、回应质量或信息重复。",
+                  issues=checked["issues"], episodes=[], groups=[])
+    if checked["errors"] or any(x["rule"] == "UNKNOWN" for x in checked["issues"]):
+        report["status"] = "请先核对纯正文格式或未识别行，未统计"
+        return report
+    if context is None:
+        context = {}
+    validate_context(context, start, checked["episode_count"])
+    if reference not in (None, "dialogue", "spoken"):
+        raise ValueError("对照口径仅支持 dialogue 或 spoken")
+    report["episodes"] = parse_episodes(text, start, context)
+    report["groups"] = summarize(report["episodes"], reference)
+    if reference:
+        report["reference"] = "我爱剧本 https://52juben.com/show/stats/dialogue/ 仅供参考，18 条以上细分为本工具试拟"
+    report["status"] = "已统计"
+    return report
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("file", type=Path)
+    parser.add_argument("--start", type=fmt.positive, default=1, help="本批首集编号")
+    parser.add_argument("--expected-episodes", type=fmt.positive, help="本批应有集数")
+    parser.add_argument("--context", type=Path, help="可选，本批集型和时长资料 JSON")
+    parser.add_argument("--reference", choices=("dialogue", "spoken"),
+                        help="仅在已核对可比口径后启用条数提示，默认关闭")
+    args = parser.parse_args()
+    try:
+        context = {}
+        if args.context:
+            context = json.loads(args.context.read_text(encoding="utf-8-sig"))
+            if not isinstance(context, dict):
+                raise ValueError("分集资料应为 JSON 对象")
+        report = analyze(args.file.read_text(encoding="utf-8-sig"), args.start,
+                         args.expected_episodes, context, args.reference)
+        output = json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False)
+    except (OSError, ValueError, OverflowError) as exc:
+        parser.error(str(exc))
+    print(output)
+    return 0 if report["episodes"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -7,6 +7,13 @@ from pathlib import Path
 import re
 import sys
 
+# O2 纯正文的格式与台词统计共用同一组识别规则。
+EPISODE_RE = re.compile(r"第[一二三四五六七八九十零百千〇两]+集")
+SCENE_RE = re.compile(r"(\d+)-(\d+)\s+(.+?)\s+(\S+)\s+(内|外)")
+DIALOGUE_RE = re.compile(r"(【VO】)?([^（）：\s【】]+)（([^（）]+)）：(.+)")
+SOUND_RE = re.compile(r"【VO】[^：:（）()]+")
+HAN_RE = re.compile(r"[\u3400-\u4dbf\u4e00-\u9fff\U00020000-\U0002FA1F]")
+
 def positive(s):
     n=int(s)
     if n<1 or n>9999:
@@ -41,7 +48,7 @@ def check(text,start=1,expected=None,longform=False):
             continue
         if "*" in s:
             issue(i,"ASTERISK","纯正文请移除星号和 Markdown 强调标记")
-        if re.fullmatch(r"第[一二三四五六七八九十零百千〇两]+集",s):
+        if EPISODE_RE.fullmatch(s):
             if ep and not ended:issue(i,"ENDING","上一集缺少（本集完）")
             ep+=1
             current=start+ep-1
@@ -65,7 +72,7 @@ def check(text,start=1,expected=None,longform=False):
             if key and key in seen:issue(i,"DUPLICATE","与第%d集内容相同，核实是否错贴"%seen[key])
             seen[key]=current
             continue
-        m=re.fullmatch(r"(\d+)-(\d+)\s+(.+?)\s+(\S+)\s+(内|外)",s)
+        m=SCENE_RE.fullmatch(s)
         if m:
             if scene and not count:issue(i,"EMPTY","上一场缺少动作或对白")
             scene+=1
@@ -95,7 +102,7 @@ def check(text,start=1,expected=None,longform=False):
             if not s[1:].strip():issue(i,"ACTION","动作行不能为空")
             else:count+=1
             continue
-        d=re.fullmatch(r"(【VO】)?([^（）：\s【】]+)（([^（）]+)）：(.+)",s)
+        d=DIALOGUE_RE.fullmatch(s)
         if d:
             vo,speaker,hint,line=d.groups()
             if speaker not in cast:issue(i,"SPEAKER","发声人物未列入名单 "+speaker)
@@ -105,7 +112,7 @@ def check(text,start=1,expected=None,longform=False):
                 issue(i,"VOICE","区分人物（OS）与【VO】人物（提示）")
             dialogues[line].append(i)
             count+=1
-        elif re.fullmatch(r"【VO】[^：:（）()]+",s):
+        elif SOUND_RE.fullmatch(s):
             count+=1
         elif s.startswith(("【VO】","【OS】")) or (not s.startswith("【") and re.search(r"[：:]",s)):
             issue(i,"DIALOGUE","检查人物（提示）：台词或画外声格式")
@@ -119,7 +126,7 @@ def check(text,start=1,expected=None,longform=False):
     for line,locs in dialogues.items():
         if len(line)>=16 and len(locs)>1:
             issue(locs[0],"REPEAT","相同长对白出现于行 "+str(locs),"WARN")
-    han=len(re.findall(r"[\u3400-\u4dbf\u4e00-\u9fff\U00020000-\U0002FA1F]",text))
+    han=len(HAN_RE.findall(text))
     chars=len(re.sub(r"\s","",text))
     if longform:
         if start!=1 or ep<=70:issue(1,"LONGFORM_EPISODES","完整长篇应从第1集开始，超过70集")
