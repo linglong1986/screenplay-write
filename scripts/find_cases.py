@@ -132,6 +132,9 @@ def search(term, limit=None):
     term = term.strip()
     if not term:
         return ''
+    if term in ('全维度审核', '全维度审查', '全方位审核', '全方位审查', '严格全方位审查',
+                '全审', '逐集审稿', '逐集终审', '18项审核', '18维审核'):
+        return (ROOT / 'full-review.md').read_text(encoding='utf-8').strip()
     if term in ('场景规划', '服装规划', '人物服装规划', '场景与人物服装规划', '人物服装清单',
                 '场景登记', '人物服装登记', '场景与人物服装', '场景与人物服装登记', '服装接戏'):
         return (ROOT / 'scene-wardrobe.md').read_text(encoding='utf-8').strip()
@@ -205,7 +208,7 @@ def search(term, limit=None):
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(description='按稿件问题、作品简称或 HG/B/F/S/M/R 编号找写法。')
-    ap.add_argument('query', help='例如 红果、"红果 信息差"、HG06、爆款诊断、红果练习、爽点设计、中后段、付费卡点、B03、首集、单集独立入戏、联读 暴雨、分集对照 233、剧情驱动、F09、S004 或 M27')
+    ap.add_argument('query', help='例如 全维度审核、红果、"红果 信息差"、HG06、爆款诊断、红果练习、爽点设计、中后段、付费卡点、B03、首集、单集独立入戏、联读 暴雨、分集对照 233、剧情驱动、F09、S004 或 M27')
     ap.add_argument('--limit', type=int, help='最多返回的案例数，联读按作品计。默认取 1 个，目录默认列全')
     args = ap.parse_args()
     if args.limit is not None and args.limit < 1:

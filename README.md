@@ -4,13 +4,21 @@
 
 [技能入口](SKILL.md) · [红果十讲](references/hongguo.md) · [爆款潜力诊断](references/hit-review.md) · [故事因果检查](references/eight-beats.md) · [首集选切点](references/first-episode.md) · [爽点与长篇推进](references/serial.md) · [工作表](assets/workbook.md) · [语言精修](references/humanizer-drama.md) · [台词容量与节奏](references/dialogue-density.md)
 
-## SOP 1.8 · 总编协作与逐集终审
+## SOP 1.9 · 全维度审核与总编终审
 
-增加[总编与执行编剧协作](references/editorial.md)。沿用 P01–P08、T01–T20 和严格 O2 投稿检查。可单独选用创作稿读取、回忆原声回查、交接差异检查。项目的具体集长、语速、执行编剧和授权范围由用户决定。
+短剧正文审稿默认按[全维度审核清单](references/full-review.md)执行。每集逐项查完 18 个维度，再做 8 项整批连读复核。每集先单看能否入戏，再接上集尾看有没有推进。缺少大纲、邻集或实测资料时列出待核范围。只查台词、接戏等单项也可以。
+
+> $screenplay-writer 请按锁定大纲对第 6–10 集做严格全方位审查。逐集给结论，再汇总整批问题，分开列出必须修改、可选优化和制作端处理。保留原稿。
+
+> $screenplay-writer 全维度审核这批剧本，只给 Gemini 修改指令。
+
+第二种用法在内部完成同样的检查与分级，最终只交可转发的修改要求。你也可以直接让助手担任[总编](references/editorial.md)。
 
 > $screenplay-writer 这次你担任总编。我做最终决定，另有执行编剧。请检查这一集，先给结论。若需退修，给我能转发的修改任务。若通过，直接给我下一集的创作指令。不要改正文或同步仓库。
 
-已有同名技能时，请先备份本地改动，再按下方说明更新。
+纸稿全审默认单集 60–90 秒、每秒 4 个汉字。现场对白、OS、人物 VO 分开统计并合计，另留不与发声重叠的动作、停顿和转场时间。连续发言超过 25 字复核，达到 40 字重点复核。连续无人物发声满 3 秒复核，超过 5 秒重点复核。可指定项目参数，最终时长由配音及成片验证。
+
+沿用 P01–P08、T01–T20 和严格 O2 投稿检查。已有同名技能时，请先备份本地改动，再按下方说明更新。
 
 ## 安装
 
@@ -150,7 +158,7 @@ python3 scripts/find_cases.py "红果 逆袭练习"
 
 > $screenplay-writer 只查这批稿子的台词节奏。分开统计现场对白、OS 和人物 VO，找出最需要读演的一处。保留已定原话，只给定位和理由。
 
-同一个人一口气说了多久，不能只看最长的一行。工具列出分场总量、连续发言起止行、最长一轮和按标点粗分的最长句。可选 `--review-turns` 根据编辑研究提示超过 25 字和达到 40 字的位置。可选 [分集试算参数](assets/dialogue-budget-example.json) 估算发声空间。提醒与试算均不作官方限制。
+同一个人一口气说了多久，不能只看最长的一行。工具列出分场总量、连续发言起止行、最长一轮和按标点粗分的最长句。全审使用脚本时加 `--review-turns --details`，也可以人工逐轮核对。可按[分集试算参数](assets/dialogue-budget-example.json)估算发声空间。提醒与试算均不作官方限制。
 
 只做大纲时检查事件、必要信息和反应时间，不为凑统计试写。已有正文时，按集记录条数、字数、发言轮次、最长一条和人物分布。动作、字幕和纯音效单列。读演后再判断节奏。外部样本区间默认关闭，不设统一条数配额。
 
@@ -167,6 +175,7 @@ python3 scripts/find_cases.py "红果 逆袭练习"
 在本目录使用 Python 3.9 或以上版本，无需额外安装依赖。
 
 ```sh
+python3 scripts/find_cases.py 全维度审核
 python3 scripts/find_cases.py 联读
 python3 scripts/find_cases.py "联读 暴雨"
 python3 scripts/find_cases.py "联读 姐妹话事人"
@@ -183,7 +192,7 @@ python3 scripts/check_script.py assets/serial-original.txt --start 18 --expected
 python3 scripts/scene_wardrobe.py assets/serial-original.txt --start 18 --plan assets/scene-wardrobe-plan.json
 python3 scripts/scene_wardrobe.py assets/serial-original.txt --start 18 --check assets/scene-wardrobe-example.json
 python3 scripts/analyze_dialogue.py assets/sample-original.txt
-python3 scripts/analyze_dialogue.py assets/hongguo-original.txt --expected-episodes 3 --review-turns --context assets/dialogue-budget-example.json
+python3 scripts/analyze_dialogue.py assets/hongguo-original.txt --expected-episodes 3 --review-turns --details --context assets/dialogue-budget-example.json
 python3 scripts/analyze_dialogue.py assets/serial-original.txt --start 18 --expected-episodes 2
 python3 scripts/check_revision.py --help
 python3 scripts/check_script.py assets/drafts/example.txt --format draft --expected-episodes 2
