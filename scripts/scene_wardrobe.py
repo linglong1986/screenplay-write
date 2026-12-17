@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""从 O2 正文提取场景和出场名单，或核对同范围的编剧登记。只读 UTF-8 文件。"""
+"""从 O2 正文生成本批登记底稿，可沿用规划或核对同范围的编剧登记。只读 UTF-8 文件。"""
 import argparse
+from copy import deepcopy
 import hashlib
 import json
 from pathlib import Path
@@ -12,36 +13,79 @@ else:
     import check_script as fmt
 
 
-def draft(text, start=1):
+def resolver(index, prefix, reserved, pending):
+    """只复用唯一匹配的名称。重名留给读稿者按场次指定。"""
+    aliases = {}
+    for uid, item in index.items():
+        names = mapping(item).get("names")
+        if not filled(uid) or not isinstance(names, list) or not names or not all(filled(n) for n in names):
+            raise ValueError(f"规划编号或名称无效 {uid}")
+        if prefix == "C" and not isinstance(item.get("looks", {}), dict):
+            raise ValueError(f"{uid} 的 looks 须按服装编号登记")
+        for name in names:
+            aliases.setdefault(name.strip(), set()).add(uid)
+    number = 1
+
+    def resolve(name):
+        nonlocal number
+        if name not in aliases:
+            while f"{prefix}{number:03}" in reserved:
+                number += 1
+            uid = f"{prefix}{number:03}"
+            reserved.add(uid)
+            aliases[name] = {uid}
+            index[uid] = dict(names=[name], anchors=None) if prefix == "L" else dict(names=[name], looks={})
+        candidates = aliases[name]
+        if len(candidates) == 1:
+            return next(iter(candidates))
+        message = f"{name} 有多个编号，请按场次核对 " + "、".join(sorted(candidates))
+        if message not in pending:
+            pending.append(message)
+        return None
+
+    return resolve
+
+
+def draft(text, start=1, plan=None):
     report = fmt.check(text, start=start)
     if report["errors"]:
         first = next(i for i in report["issues"] if i["level"] == "ERROR")
         raise ValueError(f'第{first["line"]}行 {first["message"]}，请先用 check_script.py 核对正文')
 
-    locations, characters, scenes = {}, {}, {}
-    places, people = {}, {}
+    result = dict(version=None, scope=None, locations={}, characters={}, scenes={}, pending=[])
+    if plan is not None:
+        if not isinstance(plan, dict) or not all(isinstance(plan.get(k), dict) for k in ("locations", "characters")):
+            raise ValueError("规划须包含 locations 和 characters 两个对象")
+        if not all(filled(plan.get(k)) for k in ("version", "scope")):
+            raise ValueError("规划缺版本 version 或范围 scope")
+        result.update(plan_version=plan["version"], plan_scope=plan["scope"],
+                      locations=deepcopy(plan["locations"]), characters=deepcopy(plan["characters"]))
+    locations, characters, scenes = result["locations"], result["characters"], result["scenes"]
+    if locations.keys() & characters.keys():
+        raise ValueError("规划中的场景和人物编号冲突")
+    reserved = set(locations) | set(characters)
+    location_id = resolver(locations, "L", reserved, result["pending"])
+    character_id = resolver(characters, "C", reserved, result["pending"])
     rows = [s.strip() for s in text.splitlines() if s.strip()]
-    # 候选编号仅在这份底稿内有效。别名、同名异人、分区和实际入画由读稿者核实。
+    # 只按当前正文建场，不能把上一批的穿着和进出状态当成本批事实。
     heads = [(i, m) for i, s in enumerate(rows) if (m := fmt.SCENE_RE.fullmatch(s))]
     for n, (i, m) in enumerate(heads):
         ep, number, place, time, side = m.groups()
         stop = heads[n + 1][0] if n + 1 < len(heads) else len(rows)
         body = [s for s in rows[i:stop] if s != '（本集完）' and not fmt.EPISODE_RE.fullmatch(s)]
         digest = hashlib.sha256('\n'.join(body).encode('utf-8')).hexdigest()
-        location = places.setdefault(place, f"L{len(places) + 1:03}")
-        locations.setdefault(location, dict(names=[place], anchors=None))
+        location = location_id(place)
         cast = {}
         names = rows[i + 1][5:].strip()
         if names not in ("无", "无人", "空镜"):
             for name in map(str.strip, names.split("，")):
-                uid = people.setdefault(name, f"C{len(people) + 1:03}")
-                characters.setdefault(uid, dict(names=[name], looks={}))
+                uid = character_id(name)
                 cast[name] = {"entity_id": uid, "presence": None, "appearance_variant": None,
                               "in": None, "out": None}
         scenes[f"{ep}-{number}"] = dict(place=place, time=time, side=side, sha256=digest,
                                        location_id=location, area=None, space_version=None,
                                        space_state=None, story_time=None, cast=cast)
-    return dict(version=None, scope=None, locations=locations, characters=characters, scenes=scenes, pending=[])
+    return result
 
 
 def filled(value):
@@ -56,7 +100,7 @@ def matches(index, uid, name):
     if not filled(uid):
         return False
     names = mapping(index.get(uid)).get("names")
-    return isinstance(names, list) and name in names
+    return isinstance(names, list) and any(isinstance(n, str) and n.strip() == name for n in names)
 
 
 def check(expected, register):
@@ -152,19 +196,26 @@ def unique_object(pairs):
     return result
 
 
+def load_record(path):
+    record = json.loads(path.read_text(encoding="utf-8-sig"), object_pairs_hook=unique_object)
+    if not isinstance(record, dict):
+        raise ValueError("登记文件须为 JSON 对象")
+    return record
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("file", type=Path)
     parser.add_argument("--start", type=fmt.positive, default=1, help="首集编号，默认1")
-    parser.add_argument("--check", type=Path, help="核对同一批次的 JSON 登记，省略时输出待补底稿")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--plan", type=Path, help="从规划或上批 JSON 沿用场景、人物与服装档案")
+    mode.add_argument("--check", type=Path, help="核对同一批次的 JSON 登记，省略时输出待补底稿")
     args = parser.parse_args()
     try:
-        result = draft(args.file.read_text(encoding="utf-8-sig"), args.start)
+        plan = load_record(args.plan) if args.plan else None
+        result = draft(args.file.read_text(encoding="utf-8-sig"), args.start, plan)
         if args.check:
-            register = json.loads(args.check.read_text(encoding="utf-8-sig"), object_pairs_hook=unique_object)
-            if not isinstance(register, dict):
-                raise ValueError("登记文件须为 JSON 对象")
-            result = check(result, register)
+            result = check(result, load_record(args.check))
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
     print(json.dumps(result, ensure_ascii=False, indent=2))

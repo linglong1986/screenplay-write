@@ -28,24 +28,26 @@ git clone https://github.com/linglong1986/screenplay-write.git .agents/skills/sc
 
 | 阶段 | 你会看到什么 |
 | --- | --- |
-| P01 定位 | 比较两种卖点，推荐一句话故事。谁为什么一直这样做？这回出了什么事？ |
-| P02 方案 | 沿用定位，把第一次失手、接连失去的东西、两难选择、短暂胜利和结局串起来。因果检查随方案一起审。 |
-| P03 结构 | 写到结局的全剧大纲、分集和前三集分场。按事件拆集，登记已知场景、出场人物和衣着线索。 |
-| P04 人物 | 依据经历、选择和代价写人物小传，核对关系与知情范围，列出每人各套服装和适用集场。 |
-| P05 小样 | 前三集正文。让人物在场上做出选择。 |
-| P06 续写 | 按批交正文，看上次的得失怎样逼出下一招。 |
-| P07 精修 | 用正文核对前因后果，拿掉解释后再看结局是否有说服力。 |
-| P08 交付 | 整理定稿和交付材料，内部检查记录另存。 |
+| P01 定位 | 比较两种卖点，推荐一句话故事。谁为什么一直这样做？这回出了什么事？记下时代、地域、季节和视觉风格。 |
+| P02 方案 | 沿用定位，把第一次失手、接连失去的东西、两难选择、短暂胜利和结局串起来。一并核对因果和剧情离不开的场景、服装。 |
+| P03 结构 | 写到结局的全剧大纲、分集和前三集分场。按事件拆集，按故事日规划复用场景与换装节点。 |
+| P04 人物 | 依据经历、选择和代价写人物小传，核对关系与知情范围，建立基础造型与服装档案，按人编号并标出适用场合。 |
+| P05 小样 | 前三集正文。让人物在场上做出选择，逐场登记场景、人物和实际穿着。 |
+| P06 续写 | 按批交正文，看上次的得失怎样逼出下一招。沿用已有编号，补登临时场景与换装。 |
+| P07 精修 | 用正文核对前因后果，拿掉解释后再看结局是否有说服力。全剧查漏登和穿帮。 |
+| P08 交付 | 整理定稿，制作前确认实际场景、服装与参考图需求，内部检查记录另存。 |
 
 默认逐阶段审核，P06 按批审核。明确要求“一次写到 P03”时，会在 P03 交审，中间各版保留自审记录。单说“继续”或“自动挡”不会扩大授权。无需再批八段或另交故事卡。只想改一句台词、审一个结局或试写一场，直接说明范围即可。
 
-## 场景和人物服装从分场开始登记
+## 场景与服装先规划，逐场登记，制作前确认
+
+> $screenplay-writer 按全剧大纲和人物小传规划场景、常服与剧情服装。先列复用范围和换装原因，还没写到的场次不提前定款色。
 
 > $screenplay-writer 把现有第18、19集的场景和人物服装登记出来。标清哪些是正文写明的、哪些还要设计，检查跨集接戏，保留原稿。
 
-[登记办法和示例](references/scene-wardrobe.md)适用于原创、改编和旧稿接续。编剧阶段就能按地点查复用集场，按人物查每套服装，也能按场次查每个人进出时的穿着。续写和改稿随稿更新，交制作时附同版明细。只交正文时登记另存。
+[规划和登记办法](references/scene-wardrobe.md)适用于原创、改编和旧稿接续。按故事时间安排服装，跨集直连沿用原套。先看[落稿前的规划](assets/scene-wardrobe-plan.json)，再对[实写后的登记](assets/scene-wardrobe-example.json)。已写几集却缺档时，沿用现有决定补规划，再回填正文。只交正文时记录另存。
 
-例如[照相馆两集](assets/serial-original.txt)里，罗桂兰在 18-2 摘下围裙。19-1 紧接她手捏纸角的动作，不能又穿回围裙。梁叔只在电话里发声，团员们没台词却入画。见[这两集的登记示例](assets/scene-wardrobe-example.json)。
+例如[照相馆两集](assets/serial-original.txt)里，罗桂兰在 18-2 摘下围裙。19-1 紧接她手捏纸角的动作，不能又穿回围裙。梁叔只在电话里发声，团员们没台词却入画。
 
 ## 把红果十讲用进短剧创作
 
@@ -170,7 +172,7 @@ python3 scripts/find_cases.py 爽点设计 --limit 1
 python3 scripts/find_cases.py 付费卡点
 python3 scripts/check_script.py assets/first-original.txt --expected-episodes 1
 python3 scripts/check_script.py assets/serial-original.txt --start 18 --expected-episodes 2
-python3 scripts/scene_wardrobe.py assets/serial-original.txt --start 18
+python3 scripts/scene_wardrobe.py assets/serial-original.txt --start 18 --plan assets/scene-wardrobe-plan.json
 python3 scripts/scene_wardrobe.py assets/serial-original.txt --start 18 --check assets/scene-wardrobe-example.json
 python3 scripts/analyze_dialogue.py assets/sample-original.txt
 python3 scripts/analyze_dialogue.py assets/hongguo-original.txt --expected-episodes 3 --review-turns --context assets/dialogue-budget-example.json

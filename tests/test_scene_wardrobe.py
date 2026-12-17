@@ -12,6 +12,7 @@ from scripts import find_cases, scene_wardrobe as sw
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "assets/serial-original.txt"
 EXAMPLE = ROOT / "assets/scene-wardrobe-example.json"
+PLAN = ROOT / "assets/scene-wardrobe-plan.json"
 
 
 class SceneWardrobeTest(unittest.TestCase):
@@ -101,6 +102,59 @@ class SceneWardrobeTest(unittest.TestCase):
             self.assertEqual(path.read_text(encoding="utf-8"), raw)
             path.write_text('{"scenes": {}, "scenes": {}}', encoding="utf-8")
             self.assertEqual(run("--check", path).returncode, 2)
+
+    def test_plan_cli_reuses_ids_but_not_scene_decisions(self):
+        result = subprocess.run([sys.executable, "-B", ROOT / "scripts/scene_wardrobe.py", SCRIPT,
+                                 "--start", "18", "--plan", PLAN], capture_output=True, encoding="utf-8")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        draft = json.loads(result.stdout)
+        plan = json.loads(PLAN.read_text(encoding="utf-8"))
+        self.assertNotIn("scenes", plan)
+        self.assertEqual(draft["plan_version"], self.book["plan_version"])
+        self.assertEqual(draft["characters"]["C002"], plan["characters"]["C002"])
+        for key, scene in draft["scenes"].items():
+            final = self.scenes[key]
+            self.assertEqual(scene["location_id"], final["location_id"])
+            for name, person in scene["cast"].items():
+                self.assertEqual(person["entity_id"], final["cast"][name]["entity_id"])
+                self.assertIsNone(person["presence"])
+                self.assertIsNone(person["appearance_variant"])
+                self.assertIsNone(person["in"])
+        self.assertFalse(sw.check(draft, self.book)["issues"])
+
+    def test_reuse_previous_batch_keeps_archive_independent(self):
+        text = "第二十集\n20-1 梨子照相馆柜台 夜 内\n出场人物：罗桂兰\n△罗桂兰关灯。\n（本集完）"
+        draft = sw.draft(text, 20, self.book)
+        self.assertEqual(list(draft["scenes"]), ["20-1"])
+        self.assertEqual(draft["scenes"]["20-1"]["location_id"], "L001")
+        self.assertIsNone(draft["scope"])
+        self.assertIsNone(draft["version"])
+        draft["characters"]["C002"]["looks"].clear()
+        self.assertIn("L-shop", self.book["characters"]["C002"]["looks"])
+        self.assertIn("19-1", self.book["scenes"])
+
+    def test_ambiguous_names_and_reserved_ids(self):
+        plan = dict(version="v1", scope="前两集", locations={"C001": {"names": ["门厅"]}},
+                    characters={"C002": {"names": ["甲", "小林"]}, "L001": {"names": ["乙", "小林"]}})
+        text = "第一集\n1-1 新店 日 内\n出场人物：小林，店主\n△店主开门。\n（本集完）"
+        draft = sw.draft(text, plan=plan)
+        scene = draft["scenes"]["1-1"]
+        self.assertIsNone(scene["cast"]["小林"]["entity_id"])
+        self.assertIn("小林", draft["pending"][0])
+        self.assertEqual(scene["cast"]["店主"]["entity_id"], "C003")
+        self.assertEqual(scene["location_id"], "L002")
+
+    def test_bad_plan_is_not_silently_discarded(self):
+        for bad in ({"characters": None}, {"characters": {"C1": {"names": "甲"}}},
+                    {"characters": {"C1": {"names": ["甲"], "looks": []}}},
+                    {"locations": {"C001": {"names": ["门厅"]}}}, {"version": None}):
+            with self.subTest(plan=bad), self.assertRaises(ValueError):
+                sw.draft(self.text, 18, {**self.book, **bad})
+
+    def test_planning_keywords_find_the_same_guide(self):
+        guide = (ROOT / "references/scene-wardrobe.md").read_text(encoding="utf-8").strip()
+        for term in ("场景规划", "人物服装规划", "人物服装清单", "服装接戏"):
+            self.assertEqual(find_cases.search(term), guide)
 
     def test_invalid_format_is_not_a_partial_register(self):
         with self.assertRaises(ValueError):

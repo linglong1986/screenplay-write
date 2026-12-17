@@ -1,0 +1,39 @@
+{
+  "version": "照相馆规划示例 P04-v1",
+  "scope": "第18、19集，按故事事件预排。衣着为编剧提案，待落稿复核。",
+  "locations": {
+    "L001": {
+      "names": ["梨子照相馆", "梨子照相馆柜台"],
+      "anchors": "柜台、里间和挂订单的墙。",
+      "planned_use": "约拍当日，接单和商量器材都在店内，跨集直连。"
+    },
+    "L003": {
+      "names": ["老街礼堂"],
+      "anchors": "舞台边的拍摄位与能回应摄影师的台下观众。",
+      "planned_use": "周日上午，合唱团拍照。"
+    }
+  },
+  "characters": {
+    "C001": {
+      "names": ["方梨"],
+      "looks": {
+        "F-shop": {"category": "基础", "clothes": "衬衫、长裤，袖口卷起。", "planned_use": "店内接单和安排器材", "source": "编剧提案"}
+      }
+    },
+    "C002": {
+      "names": ["罗桂兰"],
+      "appearance": "在店里常帮手，外拍时能利落地举机、摘下肩带。发型和配色待设计。",
+      "looks": {
+        "L-shop": {"category": "基础", "clothes": "针织衫外系工作围裙。", "planned_use": "约拍当日在店，摘围裙后仍沿用内搭", "source": "编剧提案"},
+        "L-hall": {"category": "基础", "clothes": "肩头无挂饰的短外套。", "planned_use": "周日换到礼堂外拍，需方便取下相机带", "source": "编剧提案"}
+      }
+    },
+    "C003": {
+      "names": ["金阿姨"],
+      "looks": {
+        "J-shop": {"category": "基础", "clothes": "开衫和长裤。", "planned_use": "到店订照", "source": "编剧提案"},
+        "J-hall": {"category": "剧情", "clothes": "拍照时领口不遮下巴上的痣。", "planned_use": "周日拍照，回应订照时要留痣的要求", "source": "拍照情节要求，款式待定"}
+      }
+    }
+  }
+}

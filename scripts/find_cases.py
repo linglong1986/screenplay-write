@@ -132,7 +132,8 @@ def search(term, limit=None):
     term = term.strip()
     if not term:
         return ''
-    if term in ('场景登记', '人物服装登记', '场景与人物服装', '场景与人物服装登记', '服装接戏'):
+    if term in ('场景规划', '服装规划', '人物服装规划', '场景与人物服装规划', '人物服装清单',
+                '场景登记', '人物服装登记', '场景与人物服装', '场景与人物服装登记', '服装接戏'):
         return (ROOT / 'scene-wardrobe.md').read_text(encoding='utf-8').strip()
     if term in ('单集独立入戏', '单集独立观看', '单集独立观看测试', '前情依赖', '连看重复'):
         return (ROOT / 'episode-entry.md').read_text(encoding='utf-8').strip()
