@@ -1,0 +1,115 @@
+{
+  "version": "照相馆编剧示例 v1",
+  "scope": "仅第18、19集正文。未提供美术定稿或参考图，补充穿着均为提案。",
+  "locations": {
+    "L001": {"names": ["梨子照相馆", "梨子照相馆柜台"], "anchors": "店里有柜台和里间，订单夹在墙上，门边有挂钩。", "source": "18-1 出里间，18-2 取水壶、夹订单，19-1 水壶挂回门边。"},
+    "L003": {"names": ["老街礼堂"], "anchors": "舞台边摆一把椅子，台下能看到摄影师并举手回应。", "source": "19-2 周日上午拍照。"}
+  },
+  "characters": {
+    "C001": {"names": ["方梨"], "looks": {"F-shop": {"clothes": "浅蓝衬衫、深灰长裤、平底鞋，袖口卷起。", "source": "编剧提案。18-1 至 19-1 在店工作，正文未定款色。"}}},
+    "C002": {
+      "names": ["罗桂兰"],
+      "looks": {
+        "L-shop": {"clothes": "工作围裙，内搭米白针织衫、黑长裤、布鞋。", "source": "18-1 手擦围裙，18-2 摘下。内搭、裤鞋为编剧提案。"},
+        "L-hall": {"clothes": "深蓝短外套、浅色衬衫、直筒裤和平底鞋，肩头不加挂饰。", "source": "编剧提案。19-2 周日外拍，要能解下相机带。"}
+      }
+    },
+    "C003": {
+      "names": ["金阿姨"],
+      "looks": {
+        "J-shop": {"clothes": "褐色开衫、素色长裤、便鞋。", "source": "编剧提案。18-1 来店订照，正文未定款色。"},
+        "J-hall": {"clothes": "枣红低领上衣、黑长裤、黑布鞋，露出下巴。", "source": "编剧提案。19-2 拍照时下巴上的痣必须看清。"}
+      }
+    },
+    "C004": {"names": ["梁叔"], "looks": {}},
+    "C005": {"names": ["团员们"], "looks": {"G-hall": {"clothes": "同系列红色合唱上衣、深色下装和黑鞋，衣领能用手整理。", "source": "编剧提案。19-2 有人指衣领，款色和是否统一待设计。"}}}
+  },
+  "scenes": {
+    "18-1": {
+      "place": "梨子照相馆",
+      "time": "日",
+      "side": "内",
+      "sha256": "367b8ad3f24ecd09aa1e154fa34c33f756a96f579b946762ca121faa0f789412",
+      "location_id": "L001",
+      "space_version": "shop-v1",
+      "story_time": "约拍当日",
+      "cast": {
+        "方梨": {"entity_id": "C001", "presence": "入画", "appearance_variant": "F-shop", "in": "袖口卷起", "out": "袖口卷起"},
+        "罗桂兰": {"entity_id": "C002", "presence": "入画", "appearance_variant": "L-shop", "in": "系围裙", "out": "系围裙"},
+        "金阿姨": {"entity_id": "C003", "presence": "入画", "appearance_variant": "J-shop", "in": "穿开衫", "out": "穿开衫"}
+      },
+      "area": "店内柜台和里间",
+      "space_state": "柜台上排着十二张一寸照，墙上有老汪的照片。"
+    },
+    "18-2": {
+      "place": "梨子照相馆柜台",
+      "time": "日",
+      "side": "内",
+      "sha256": "ef29e81f64d0f2213af394b61afd501d0fc4d71b42d4e338ef1d1c94950475ac",
+      "location_id": "L001",
+      "space_version": "shop-v1",
+      "story_time": "约拍当日，紧接上一场",
+      "cast": {
+        "方梨": {"entity_id": "C001", "presence": "入画", "appearance_variant": "F-shop", "in": "袖口卷起", "out": "袖口卷起", "continues": "18-1"},
+        "罗桂兰": {
+          "entity_id": "C002",
+          "presence": "入画",
+          "appearance_variant": "L-shop",
+          "in": "系围裙",
+          "out": "未系围裙",
+          "continues": "18-1",
+          "change_ref": "18-2 罗桂兰摘下围裙，去向未写。"
+        }
+      },
+      "area": "柜台",
+      "space_state": "新单子夹到婚礼单旁边，罗桂兰伸手去摘，方梨按住。"
+    },
+    "19-1": {
+      "place": "梨子照相馆柜台",
+      "time": "日",
+      "side": "内",
+      "sha256": "1c42f1bed42e75dcf1834a17121b34f9cfaa7f2a20d1208c0739cd0f2e77c13b",
+      "location_id": "L001",
+      "space_version": "shop-v1",
+      "story_time": "约拍当日，紧接上一场",
+      "cast": {
+        "方梨": {"entity_id": "C001", "presence": "入画", "appearance_variant": "F-shop", "in": "袖口卷起", "out": "袖口卷起", "continues": "18-2"},
+        "罗桂兰": {"entity_id": "C002", "presence": "入画", "appearance_variant": "L-shop", "in": "未系围裙", "out": "未系围裙", "continues": "18-2"},
+        "梁叔": {"entity_id": "C004", "presence": "仅声音", "source": "19-1 免提电话里的【VO】，未切到梁叔。"}
+      },
+      "area": "柜台",
+      "space_state": "罗桂兰还捏着纸角，分摊租机费后把两张单子并排夹好。"
+    },
+    "19-2": {
+      "place": "老街礼堂",
+      "time": "日",
+      "side": "内",
+      "sha256": "266734e2ea9d3c8a8e0bd4caf0aca23b0bc47232357b5ea77efb059557d9ba1a",
+      "location_id": "L003",
+      "space_version": "hall-v1",
+      "story_time": "周日上午",
+      "cast": {
+        "罗桂兰": {
+          "entity_id": "C002",
+          "presence": "入画",
+          "appearance_variant": "L-hall",
+          "in": "穿短外套",
+          "out": "穿短外套",
+          "gap_ref": "19-2 跳到周日外拍，换外套为提案。"
+        },
+        "金阿姨": {
+          "entity_id": "C003",
+          "presence": "入画",
+          "appearance_variant": "J-hall",
+          "in": "低领未遮下巴",
+          "out": "低领未遮下巴",
+          "gap_ref": "19-2 周日拍照，换合唱服为提案。"
+        },
+        "团员们": {"entity_id": "C005", "presence": "入画", "appearance_variant": "G-hall", "in": "穿合唱服", "out": "穿合唱服"}
+      },
+      "area": "舞台边和台下",
+      "space_state": "舞台边一把椅子，金阿姨挪出半个座位。"
+    }
+  },
+  "pending": ["18-2 围裙摘下后的去向未写，如后场再用需核对。", "两处场景和各套服装交美术核对。未见参考图库，尚未判断哪几张须补制。"]
+}
