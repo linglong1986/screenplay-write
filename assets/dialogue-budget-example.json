@@ -1,0 +1,5 @@
+{
+  "1": {"kind": "首集", "target_seconds": 60, "reserve_seconds": 15, "han_per_second": 4},
+  "2": {"kind": "选择", "target_seconds": 75, "reserve_seconds": 18, "han_per_second": 4},
+  "3": {"kind": "收尾", "target_seconds": 90, "reserve_seconds": 20, "han_per_second": 4}
+}

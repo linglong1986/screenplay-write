@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""逐集统计 O2 纯正文的台词与声源。只读本地文件，输出 JSON，不评分或改稿。"""
+"""按集、场和连续发言统计 O2 纯正文。只读本地文件，输出 JSON，不评分或改稿。"""
 import argparse
+from decimal import Decimal
 import json
 import math
 from pathlib import Path
@@ -19,6 +20,8 @@ SUBTITLE = re.compile(r"【字幕[：:]([^】]*)】")
 MARK = re.compile(r"【[^】]*】")
 END = re.compile(r'[。！？!?…]+[”’」』）"\']*')
 MEASURED = ("readthrough", "cut")
+BUDGET_KEYS = {"reserve_seconds", "han_per_second"}
+CONTEXT_KEYS = {"kind", "target_seconds", "seconds", "source"} | BUDGET_KEYS
 
 
 def counts():
@@ -26,14 +29,21 @@ def counts():
 
 
 def speech():
-    return dict(**counts(), sentences_approx=0, turns=0, longest=None)
+    return dict(**counts(), sentences_approx=0, turns=0, longest=None,
+                longest_sentence_approx=None, longest_turn=None)
 
 
 def episode(number, context):
     segment = "first" if number == 1 else "opening" if number <= 3 else "later"
     return dict(episode=number, segment=segment, context=context,
                 **{key: speech() for key in (*CHANNELS, "spoken")},
-                speakers={}, action_rows=0, sound_rows=0, subtitles=counts())
+                speakers={}, action_rows=0, sound_rows=0, subtitles=counts(),
+                scenes=[], turn_details=[])
+
+
+def scene_stats(scene):
+    return dict(scene=scene, **{key: counts() for key in (*CHANNELS, "spoken")},
+                longest=None, action_rows=0, sound_rows=0, subtitles=counts())
 
 
 def add(counter, value):
@@ -46,26 +56,44 @@ def length(text):
     return dict(han=len(fmt.HAN_RE.findall(text)), characters=len("".join(text.split())))
 
 
-def record(ep, match, previous, scene, row):
+def keep_longest(stats, key, item):
+    if stats[key] is None or item["han"] > stats[key]["han"]:
+        stats[key] = item
+
+
+def record(ep, match, scene, row):
     vo, speaker, cue, payload = match.groups()
     channel = "vo" if vo else "os" if cue == "OS" else "dialogue"
     payload = MARK.sub("", payload).strip()
-    identity = speaker, channel
     if not payload:
-        return previous
+        return
     size = length(payload)
-    parts = END.split(payload)
-    sentences = sum(1 for part in parts if part.strip())
+    where = dict(speaker=speaker, channel=channel, scene=scene["scene"])
+    entry = dict(**size, **where, line=row)
+    keep_longest(scene, "longest", entry)
+    turns = ep["turn_details"]
+    new_turn = not turns or any(turns[-1][k] != v for k, v in where.items())
+    if new_turn:
+        turns.append(dict(**where, **counts(), first_line=row))
+    turn = turns[-1]
+    add(turn, size)
+    turn["last_line"] = row
+    for key in (channel, "spoken"):
+        add(scene[key], size)
+    parts = [part for part in END.split(payload) if part.strip()]
+    for index, part in enumerate(parts, 1):
+        sentence = dict(**length(part), **where, line=row, part=index)
+        for stats in (ep[channel], ep["spoken"]):
+            keep_longest(stats, "longest_sentence_approx", sentence)
     for stats in (ep[channel], ep["spoken"]):
         add(stats, size)
-        stats["sentences_approx"] += sentences
-        stats["turns"] += int(previous != identity)
-        if stats["longest"] is None or size["han"] > stats["longest"]["han"]:
-            stats["longest"] = dict(**size, speaker=speaker, channel=channel, scene=scene, line=row)
+        stats["sentences_approx"] += len(parts)
+        stats["turns"] += int(new_turn)
+        keep_longest(stats, "longest", entry)
+        keep_longest(stats, "longest_turn", turn)
     person = ep["speakers"].setdefault(speaker, {})
     for key in (channel, "spoken"):
         add(person.setdefault(key, counts()), size)
-    return identity
 
 
 def parse_episodes(text, start, context):
@@ -82,21 +110,24 @@ def parse_episodes(text, start, context):
             continue
         header = fmt.SCENE_RE.fullmatch(line)
         if header:
-            scene = header[1] + "-" + header[2]
-            previous = None
+            scene = scene_stats(header[1] + "-" + header[2])
+            ep["scenes"].append(scene)
             continue
         if line.startswith("出场人物：") or line == "（本集完）":
             continue
         for caption in SUBTITLE.findall(line):
             add(ep["subtitles"], length(caption))
+            add(scene["subtitles"], length(caption))
         if line.startswith("△"):
             ep["action_rows"] += 1
+            scene["action_rows"] += 1
         elif fmt.SOUND_RE.fullmatch(line):
             ep["sound_rows"] += 1
+            scene["sound_rows"] += 1
         else:
             match = fmt.DIALOGUE_RE.fullmatch(line)
             if match:
-                previous = record(ep, match, previous, scene, row)
+                record(ep, match, scene, row)
     return episodes
 
 
@@ -107,15 +138,21 @@ def validate_context(context, start, count):
     for number, info in context.items():
         if number not in known or not isinstance(info, dict):
             raise ValueError("分集资料需对应本批实际集号，每集填写一个对象")
-        if set(info) - {"kind", "target_seconds", "seconds", "source"}:
+        if set(info) - CONTEXT_KEYS:
             raise ValueError(f"第{number}集有未知字段，请核对分集资料")
         if "kind" in info and (not isinstance(info["kind"], str) or not info["kind"].strip()):
             raise ValueError(f"第{number}集 kind 应为非空文本")
-        for key in ("target_seconds", "seconds"):
+        for key in ("target_seconds", "seconds", "han_per_second"):
             if key in info:
                 value = info[key]
                 if type(value) not in (float, int) or not math.isfinite(value) or value <= 0:
                     raise ValueError(f"第{number}集 {key} 应为有限正数")
+        if BUDGET_KEYS.intersection(info):
+            if not (BUDGET_KEYS | {"target_seconds"}).issubset(info):
+                raise ValueError(f"第{number}集试算需同时提供 target_seconds、reserve_seconds 和 han_per_second")
+            reserve = info["reserve_seconds"]
+            if type(reserve) not in (float, int) or not 0 <= reserve <= info["target_seconds"]:
+                raise ValueError(f"第{number}集 reserve_seconds 应在零与目标时长之间")
         if "seconds" in info or "source" in info:
             if "seconds" not in info or info.get("source") not in (*MEASURED, "estimate"):
                 raise ValueError(f"第{number}集 seconds 与 source 必须成对，来源为 readthrough、cut 或 estimate")
@@ -160,9 +197,30 @@ def comparable_groups(episodes):
     return results
 
 
-def summarize(episodes, reference):
+def estimate_budget(info, han):
+    """用非重叠的预留时间试算。输入语速只用于估计，不参与实测密度。"""
+    # 先按输入的十进制精度算整字数，避免 110 × 2.3 浮点取整少一字。
+    reserve = Decimal(str(info["reserve_seconds"]))
+    rate = Decimal(str(info["han_per_second"]))
+    available = Decimal(str(info["target_seconds"])) - reserve
+    budget = math.floor(available * rate)
+    speech_seconds = han / rate
+    return dict(available_seconds=float(available), budget_han=budget, delta_han=han - budget,
+                speech_seconds=round(float(speech_seconds), 2),
+                total_seconds=round(float(speech_seconds + reserve), 2))
+
+
+def summarize(episodes, reference, review_turns=False):
     for ep in episodes:
         info = ep["context"]
+        if review_turns:
+            for turn in ep["turn_details"]:
+                if turn["han"] > 25:
+                    turn["attention"] = "重点复核" if turn["han"] >= 40 else "检查接话点"
+        if "reserve_seconds" in info:
+            ep["budget_estimate"] = estimate_budget(info, ep["spoken"]["han"])
+        if info.get("source") in MEASURED and "target_seconds" in info:
+            ep["measured_delta_seconds"] = round(info["seconds"] - info["target_seconds"], 2)
         for key in (*CHANNELS, "spoken"):
             stats = ep[key]
             n = stats["entries"]
@@ -176,7 +234,7 @@ def summarize(episodes, reference):
     return comparable_groups(episodes)
 
 
-def analyze(text, start=1, expected=None, context=None, reference=None):
+def analyze(text, start=1, expected=None, context=None, reference=None, review_turns=False):
     checked = fmt.check(text, start, expected)
     report = dict(scope="仅作定位。条数、动作行及完全相同的长句不能判定时长、回应质量或信息重复。",
                   issues=checked["issues"], episodes=[], groups=[])
@@ -189,7 +247,9 @@ def analyze(text, start=1, expected=None, context=None, reference=None):
     if reference not in (None, "dialogue", "spoken"):
         raise ValueError("对照口径仅支持 dialogue 或 spoken")
     report["episodes"] = parse_episodes(text, start, context)
-    report["groups"] = summarize(report["episodes"], reference)
+    report["groups"] = summarize(report["episodes"], reference, review_turns)
+    if review_turns:
+        report["turn_review"] = "编辑提示。连续发言超过25个汉字检查接话点，达到40个重点复核。非平台限制，保留定词。"
     if reference:
         report["reference"] = "我爱剧本 https://52juben.com/show/stats/dialogue/ 仅供参考，18 条以上细分为本工具试拟"
     report["status"] = "已统计"
@@ -201,7 +261,9 @@ def main():
     parser.add_argument("file", type=Path)
     parser.add_argument("--start", type=fmt.positive, default=1, help="本批首集编号")
     parser.add_argument("--expected-episodes", type=fmt.positive, help="本批应有集数")
-    parser.add_argument("--context", type=Path, help="可选，本批集型和时长资料 JSON")
+    parser.add_argument("--context", type=Path, help="可选，本批集型、时长及发声预算试算资料 JSON")
+    parser.add_argument("--review-turns", action="store_true",
+                        help="按连续发言提示超过25字和达到40字的位置，仅供编辑复核")
     parser.add_argument("--reference", choices=("dialogue", "spoken"),
                         help="仅在已核对可比口径后启用条数提示，默认关闭")
     args = parser.parse_args()
@@ -212,7 +274,7 @@ def main():
             if not isinstance(context, dict):
                 raise ValueError("分集资料应为 JSON 对象")
         report = analyze(args.file.read_text(encoding="utf-8-sig"), args.start,
-                         args.expected_episodes, context, args.reference)
+                         args.expected_episodes, context, args.reference, args.review_turns)
         output = json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False)
     except (OSError, ValueError, OverflowError) as exc:
         parser.error(str(exc))

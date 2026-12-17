@@ -114,9 +114,19 @@ python3 scripts/find_cases.py "红果 逆袭练习"
 | 十年藏锋，一朝天下 | 1–10、82–86 集 | F12、B12 · 观众知道他在装，谁会信他演的戏 |
 | 姐妹话事人：我的婆婆我罩着 | 1–10、228–237、454–463 集 | F13、B13 · 清言替慧兰挡过一轮，慧兰自己怎样拒绝 |
 
+## AI 短剧与漫剧怎样从文字走到制作
+
+使用[官方指南整理版的编剧与制作检查](references/ai-production.md)，对照[三集实查示例](references/ai-production-practice.md)。前五集核观众何时看懂核心信息。每集看情绪和主线各发生什么变化，强钩子留给关键节点。制作交接重点保住会改变观众理解的动作、物件和声音。只有纸稿时列风险，有对应画面或音轨再查呈现。
+
+> $screenplay-writer 只审这五集 AI 漫剧大纲。哪件事观众只看正片还不知道？逐集找出一次情绪变化和一项剧情进展。保留锁稿，不写对白。
+
+> $screenplay-writer 这场要交给配音和动画。列出不能被音乐盖住的词、动作先后和道具交接。纸稿能判的先判，样片才能验证的单列。
+
 ## 短剧台词容量与节奏
 
 > $screenplay-writer 只查这批稿子的台词节奏。分开统计现场对白、OS 和人物 VO，找出最需要读演的一处。保留已定原话，只给定位和理由。
+
+同一个人一口气说了多久，不能只看最长的一行。工具列出分场总量、连续发言起止行、最长一轮和按标点粗分的最长句。可选 `--review-turns` 根据编辑研究提示超过 25 字和达到 40 字的位置。可选 [分集试算参数](assets/dialogue-budget-example.json) 估算发声空间。提醒与试算均不作官方限制。
 
 只做大纲时检查事件、必要信息和反应时间，不为凑统计试写。已有正文时，按集记录条数、字数、发言轮次、最长一条和人物分布。动作、字幕和纯音效单列。读演后再判断节奏。外部样本区间默认关闭，不设统一条数配额。
 
@@ -140,6 +150,7 @@ python3 scripts/find_cases.py 付费卡点
 python3 scripts/check_script.py assets/first-original.txt --expected-episodes 1
 python3 scripts/check_script.py assets/serial-original.txt --start 18 --expected-episodes 2
 python3 scripts/analyze_dialogue.py assets/sample-original.txt
+python3 scripts/analyze_dialogue.py assets/hongguo-original.txt --expected-episodes 3 --review-turns --context assets/dialogue-budget-example.json
 python3 scripts/analyze_dialogue.py assets/serial-original.txt --start 18 --expected-episodes 2
 python3 scripts/check_revision.py --help
 python3 -B -m unittest discover -s tests

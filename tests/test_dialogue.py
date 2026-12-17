@@ -157,3 +157,116 @@ class DialogueTest(unittest.TestCase):
             self.assertEqual(run("--context", str(path)).returncode, 2)
             self.assertEqual(path.read_bytes(), data)
             self.assertEqual(set(Path(tmp).iterdir()), {path, timing})
+
+
+class ProductionDialogueTest(unittest.TestCase):
+    def test_turn_spans_actions_technical_marks_and_effects(self):
+        text = script(1, """甲（看表）：这个时候。你听我说完！
+△乙皱眉。
+【字幕：星期六】
+【VO】雨声。
+甲（停顿）：【近景】还有一件事。
+乙（低声）：行。
+甲（低声）：真行？""")
+        ep = density.analyze(text)["episodes"][0]
+        self.assertEqual([t["han"] for t in ep["turn_details"]], [14, 1, 2])
+        self.assertEqual(ep["spoken"]["longest"]["han"], 9)
+        self.assertEqual(ep["spoken"]["longest_sentence_approx"]["part"], 2)
+        self.assertEqual(ep["spoken"]["longest_sentence_approx"]["han"], 5)
+        turn = ep["dialogue"]["longest_turn"]
+        self.assertEqual((turn["first_line"], turn["last_line"], turn["entries"]), (4, 8, 2))
+        self.assertEqual(turn["han"], 14)
+        self.assertEqual(ep["scenes"][0]["subtitles"]["han"], 3)
+        self.assertEqual(ep["scenes"][0]["sound_rows"], 1)
+        self.assertNotIn("还有一件事", str(ep))
+
+    def test_scene_or_channel_breaks_a_turn_and_silence_survives(self):
+        text = script(8, """甲（OS）：走。
+甲（小声）：开门。
+【VO】甲（录音）：回来。
+8-2 门外 日 外
+出场人物：甲
+【VO】甲（录音）：回来吧。
+8-3 门口 日 外
+出场人物：甲
+△甲犹豫了一下。""")
+        ep = density.analyze(text, start=8)["episodes"][0]
+        self.assertEqual([s["scene"] for s in ep["scenes"]], ["8-1", "8-2", "8-3"])
+        self.assertEqual([s["spoken"]["han"] for s in ep["scenes"]], [5, 3, 0])
+        self.assertIsNone(ep["scenes"][2]["longest"])
+        self.assertEqual(ep["scenes"][0]["longest"]["channel"], "dialogue")
+        self.assertEqual(ep["vo"]["longest_turn"]["scene"], "8-2")
+        self.assertEqual([t["channel"] for t in ep["turn_details"]], ["os", "dialogue", "vo", "vo"])
+        self.assertEqual(ep["spoken"]["turns"], 4)
+        self.assertEqual(ep["spoken"]["longest_turn"]["han"], 3)
+
+    def test_turn_review_is_optional_and_inclusive_only_at_forty(self):
+        for n, label in [(25, None), (26, "检查接话点"), (39, "检查接话点"), (40, "重点复核")]:
+            with self.subTest(n=n):
+                body = '甲（OS）：' + '甲' * 15 + '。\n△乙举手。\n甲（OS）：' + '乙' * (n - 15)
+                text = script(1, body)
+                report = density.analyze(text)
+                self.assertNotIn("turn_review", report)
+                self.assertNotIn("attention", report["episodes"][0]["turn_details"][0])
+                report = density.analyze(text, review_turns=True)
+                self.assertFalse(report["issues"])
+                turn = report["episodes"][0]["turn_details"][0]
+                self.assertEqual(turn["han"], n)
+                self.assertEqual(turn.get("attention"), label)
+
+    def test_budget_is_an_estimate_and_includes_all_three_channels(self):
+        text = script(1, "甲（OS）：想想。\n乙（低声）：可以。\n【VO】甲（电话）：一定回来。")
+        ctx = dict(target_seconds=3, reserve_seconds=1.5, han_per_second=4)
+        ep = density.analyze(text, context={"1": ctx})["episodes"][0]
+        self.assertEqual(ep["budget_estimate"], dict(available_seconds=1.5, budget_han=6,
+                          delta_han=2, speech_seconds=2, total_seconds=3.5))
+        self.assertNotIn("per_minute", ep["spoken"])
+        self.assertNotIn("measured_delta_seconds", ep)
+        for source in ("estimate", "cut", "readthrough"):
+            ep = density.analyze(text, context={"1": dict(ctx, source=source, seconds=2.75)})["episodes"][0]
+            self.assertEqual(ep["budget_estimate"]["delta_han"], 2)
+            if source == "estimate":
+                self.assertNotIn("measured_delta_seconds", ep)
+            else:
+                self.assertEqual(ep["measured_delta_seconds"], -0.25)
+
+    def test_decimal_budget_and_silent_scene(self):
+        text = script(1, "△甲打开门。")
+        ctx = dict(target_seconds=120, reserve_seconds=10, han_per_second=2.3)
+        ep = density.analyze(text, context={"1": ctx})["episodes"][0]
+        self.assertEqual(ep["budget_estimate"]["budget_han"], 253)
+        self.assertEqual(ep["budget_estimate"]["speech_seconds"], 0)
+        self.assertEqual(ep["turn_details"], [])
+        self.assertIsNone(ep["spoken"]["longest_turn"])
+        self.assertIsNone(ep["spoken"]["longest_sentence_approx"])
+        other = density.analyze(text, context={"1": {"target_seconds": 90}})["episodes"][0]
+        self.assertNotIn("budget_estimate", other)
+
+    def test_partial_or_invalid_budget_is_rejected(self):
+        ctx = dict(target_seconds=60, reserve_seconds=15, han_per_second=4)
+        bad = [{k: v for k, v in ctx.items() if k != missing} for missing in ctx]
+        for k, values in [("reserve_seconds", (-1, False, "15", 61, float("nan"))),
+                          ("han_per_second", (0, True, None, float("inf"), -1))]:
+            bad.extend({**ctx, k: value} for value in values)
+        for context in bad:
+            with self.subTest(context=context), self.assertRaises(ValueError):
+                density.analyze(script(1, "△甲举手。"), context={"1": context})
+
+    def test_production_guide_reproducible_cli_example(self):
+        args = [sys.executable, "-B", "scripts/analyze_dialogue.py", "assets/hongguo-original.txt",
+                "--expected-episodes", "3", "--context", "assets/dialogue-budget-example.json",
+                "--review-turns"]
+        report = json.loads(subprocess.check_output(args, cwd=ROOT))
+        eps = report["episodes"]
+        self.assertEqual([x["budget_estimate"]["budget_han"] for x in eps], [180, 228, 280])
+        self.assertEqual([x["spoken"]["han"] for x in eps], [93, 83, 60])
+        self.assertEqual([[s["spoken"]["han"] for s in ep["scenes"]] for ep in eps],
+                         [[31, 62], [45, 38], [26, 34]])
+        self.assertEqual([x["vo"]["longest_turn"]["entries"] for x in eps], [1, 1, 3])
+        for ep in eps:
+            for key in (*density.CHANNELS, "spoken"):
+                self.assertEqual(ep[key]["han"], sum(s[key]["han"] for s in ep["scenes"]))
+            self.assertEqual(ep["spoken"]["han"], sum(t["han"] for t in ep["turn_details"]))
+        marks = [(t["first_line"], t["last_line"], t["han"]) for ep in eps
+                 for t in ep["turn_details"] if "attention" in t]
+        self.assertEqual(marks, [(55, 55, 27), (71, 76, 26), (83, 88, 27)])
