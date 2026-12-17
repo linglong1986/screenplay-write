@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""按集、场统计 O2 纯正文，定位连续发言和连续无台词段。只读本地文件，输出 JSON。"""
+"""按集、场统计 O2 投稿稿或创作稿，定位连续发言和连续无台词段。只读本地文件，输出 JSON。"""
 import argparse
 from decimal import Decimal
 import json
@@ -98,9 +98,22 @@ def record(ep, match, scene, row):
         add(person.setdefault(key, counts()), size)
 
 
-def parse_episodes(text, start, context):
+def trace_recall(match, seen, scene, row):
+    """Only earlier lines count. Matches are candidates, not proof of hearing."""
+    speaker, words = match[2], match[4]
+    matches = []
+    for who, source, where, index, channel in seen.get(speaker, ()):
+        if words in source:
+            matches.append(dict(scene=where, line=index, speaker=who, channel=channel,
+                                match="全文" if words == source else "截取"))
+    return dict(scene=scene, line=row, speaker=speaker, candidates=matches,
+                review="核对来源、在场和可听范围" if matches else "本批未找到同人前文，核对原文与前批")
+
+
+def parse_episodes(text, start, context, *, details=False):
     """格式检查通过后才调用，保留原行号和场号。"""
     episodes = []
+    seen = {}
     for row, raw in enumerate(text.splitlines(), 1):
         line = raw.strip()
         if not line:
@@ -109,6 +122,8 @@ def parse_episodes(text, start, context):
             number = start + len(episodes)
             ep = episode(number, context.get(str(number), {}))
             events = []
+            if details:
+                ep.update(entry_details=[], recall_checks=[])
             episodes.append(ep)
             continue
         header = fmt.SCENE_RE.fullmatch(line)
@@ -137,6 +152,16 @@ def parse_episodes(text, start, context):
             match = fmt.DIALOGUE_RE.fullmatch(line)
             if match:
                 record(ep, match, scene, row)
+                if details and MARK.sub("", match[4]).strip():
+                    channel = ep["turn_details"][-1]["channel"]
+                    ep["entry_details"].append(dict(
+                        scene=scene["scene"], line=row, speaker=match[2], channel=channel,
+                        **length(MARK.sub("", match[4]))))
+                    if fmt.is_recall(match):
+                        ep["recall_checks"].append(trace_recall(match, seen, scene["scene"], row))
+                    else:
+                        seen.setdefault(match[2], []).append(
+                            (match[2], match[4], scene["scene"], row, channel))
                 # Preserve historical entry counts, but an ellipsis alone is no speech.
                 spoken = any(c.isalnum() for c in MARK.sub("", match[4]))
         events.append((row, scene["scene"], spoken))
@@ -246,8 +271,9 @@ def summarize(episodes, reference, review_turns=False):
     return comparable_groups(episodes)
 
 
-def analyze(text, start=1, expected=None, context=None, reference=None, review_turns=False):
-    checked = fmt.check(text, start, expected)
+def analyze(text, start=1, expected=None, context=None, reference=None, review_turns=False,
+            input_format="o2", details=False):
+    checked = fmt.check(text, start, expected, input_format=input_format)
     report = dict(scope="仅作定位。条数、动作行及完全相同的长句不能判定时长、回应质量或信息重复。",
                   issues=checked["issues"], episodes=[], groups=[])
     if checked["errors"] or any(x["rule"] == "UNKNOWN" for x in checked["issues"]):
@@ -258,7 +284,10 @@ def analyze(text, start=1, expected=None, context=None, reference=None, review_t
     validate_context(context, start, checked["episode_count"])
     if reference not in (None, "dialogue", "spoken"):
         raise ValueError("对照口径仅支持 dialogue 或 spoken")
-    report["episodes"] = parse_episodes(text, start, context)
+    if input_format == "draft":
+        report["voice_only_candidates"] = checked["voice_only_candidates"]
+    report["episodes"] = parse_episodes(fmt.prepare(text, input_format), start, context,
+                                        details=details or input_format == "draft")
     report["voice_gap_review"] = ("连续无台词时长单列。candidates 只定位纸稿，须人工核对停顿和跨画面人声。"
                                   "timeline 仅按所给整集发声区间计算，缺资料为 null。"
                                   "满3秒复核，超过5秒重点复核，保留有戏剧价值的沉默。")
@@ -281,6 +310,8 @@ def main():
                         help="按连续发言提示超过25字和达到40字的位置，仅供编辑复核")
     parser.add_argument("--reference", choices=("dialogue", "spoken"),
                         help="仅在已核对可比口径后启用条数提示，默认关闭")
+    fmt.add_format_argument(parser)
+    parser.add_argument("--details", action="store_true", help="列发声行和回忆原声候选。draft 模式默认列出")
     args = parser.parse_args()
     try:
         context = {}
@@ -289,7 +320,8 @@ def main():
             if not isinstance(context, dict):
                 raise ValueError("分集资料应为 JSON 对象")
         report = analyze(args.file.read_text(encoding="utf-8-sig"), args.start,
-                         args.expected_episodes, context, args.reference, args.review_turns)
+                         args.expected_episodes, context, args.reference, args.review_turns,
+                         args.input_format, args.details)
         output = json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False)
     except (OSError, ValueError, OverflowError) as exc:
         parser.error(str(exc))

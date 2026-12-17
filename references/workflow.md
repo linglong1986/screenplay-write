@@ -74,3 +74,17 @@ P05 写前三集，少于三集按实际集数写。无剩余正文则注明 P06
 > 当前待确认本版切点。确认后进入 P04。
 
 示例只演示摘要篇幅。填写时链接实际成果，将用户确认、AI 自审、人员签审、实测时长、观众反馈和平台结果分列。
+
+## 逐集协作与进度核对
+
+总编模式按[协作说明](editorial.md)执行。新项目可在 `assets/state.json` 的 `editorial_mode` 登记分工、执行者、下一集指令授权依据、项目格式与试算语速。未知值留空，未启用时沿用原有单人流程。阶段状态和 `user_confirmation` 保持原含义。旧版项目先核现有文件，只有获准维护状态时才补字段，不为迁移重做创作或审批。
+
+T14 可用 `episode_tracking` 记录实际集号。除版本、哈希、证据和下一项外，使用正整数列表，允许不连续。null 表示未核，空数组表示已核实无对应集。`written` 已有正文，`editor_passed` 总编通过，`user_confirmed` 用户确认，`revision_open` 正在退修，`archive_verified` 已回读归档，`registered` 完成实写接戏登记。逐版在 `evidence` 记集场、状态、依据、路径或对话位置与版本。新版本只让受影响的旧结论待复核。保留历史。不得从旧 `completed_episodes` 自动推断批准。
+
+`outline_version` 记有效大纲，`next_assignment` 记待委托集号，任务性质仍看 `next_action`。单个合订本覆盖全部已回读归档范围时用 `archive_sha256` 绑定原始文件字节，多文件分别在证据中记录。只同步正文时，说明入口与实际内容的差异，不越权改其他文件。
+
+```sh
+python3 scripts/check_progress.py 合订本.txt --state 运行记录/state.json --note README.md --note handoff.md --register 接戏登记.json
+```
+
+此命令默认按创作稿读取，严格投稿稿可选 `--format o2`。指定批次起始集用 `--start`。交接页和登记可省略。核对指定正文范围的场号、现行任务中的显式 EP 提示、状态、同范围归档哈希、缺失登记与旧摘要。旧登记声明 `normalized_sha256` 时另列只有适配后场次摘要相符的 `adapted_matches_only`，不能证明文件字节相同。历史提示须人工判别。退出码 0 表示输入范围内未触发提醒，1 表示有差异待查，2 表示输入有误。不会写入文件、联系远端或代替审批。

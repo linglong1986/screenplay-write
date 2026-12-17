@@ -71,3 +71,9 @@ python3 scripts/scene_wardrobe.py assets/serial-original.txt --start 18 --check 
 对接 [Seedance 全剧规划](https://github.com/linglong1986/seedance-drama-production/blob/main/references/series-planning.md)时，先核同版锁稿及覆盖范围，再将地点、人物、年龄、造型和状态按使用集场交给制作。场景 ID 对应场景实体，人物 ID 对应人物实体。沿用已核实的空间版本、年龄版和服装编号。编剧逐项说明“对象和版本 / 剧情要求保留或暂时隐藏的特征 / 用途 / 首次及复用集场 / 来源 / 待核内容”。制作端负责空间和服装视觉设计、生成参考图、审图与版本核对，拆段后再确定每个 Clip 绑定的参考图与上传位置。
 
 按[编译前检查](https://github.com/linglong1986/seedance-drama-production/blob/main/references/compile-preflight.md)核对已有图库。必需的空景、定妆或服装参考缺失时，列对象、版本、用途、原文依据和首次需要的集场，交回参考图设计与生成。不要把未见图库当作无需图片，也不要把编剧提案登记成已获批的造型。只受托编剧时止于交接。
+
+## 创作稿、回忆及容器
+
+创作稿用 `--format draft`，按原始非空场次行计算场次摘要。仅以回忆原声出现且未列入名单的人，在 `voice_only_candidates` 和 `pending` 中列为待核，登记底稿预填仅声音，不分配衣服。核对同场有无入画、同名或别名，确认后再定登记。已在场的人同时出现回忆声，不另建人物。场景中的无词人物即使没有写进名单也要人工核对。
+
+剧情物件与容器分别记入 T09。取出、翻面、遮挡、移交和封口发生后，按同一时刻分别核对容器和每件内容物。检查谁看见了哪一步，返回下次使用处复验。

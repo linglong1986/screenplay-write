@@ -4,6 +4,14 @@
 
 [技能入口](SKILL.md) · [红果十讲](references/hongguo.md) · [爆款潜力诊断](references/hit-review.md) · [故事因果检查](references/eight-beats.md) · [首集选切点](references/first-episode.md) · [爽点与长篇推进](references/serial.md) · [工作表](assets/workbook.md) · [语言精修](references/humanizer-drama.md) · [台词容量与节奏](references/dialogue-density.md)
 
+## SOP 1.8 · 总编协作与逐集终审
+
+增加[总编与执行编剧协作](references/editorial.md)。沿用 P01–P08、T01–T20 和严格 O2 投稿检查。可单独选用创作稿读取、回忆原声回查、交接差异检查。项目的具体集长、语速、执行编剧和授权范围由用户决定。
+
+> $screenplay-writer 这次你担任总编。我做最终决定，另有执行编剧。请检查这一集，先给结论。若需退修，给我能转发的修改任务。若通过，直接给我下一集的创作指令。不要改正文或同步仓库。
+
+已有同名技能时，请先备份本地改动，再按下方说明更新。
+
 ## 安装
 
 在 Codex 中向技能安装器发送下面这句话。
@@ -178,6 +186,10 @@ python3 scripts/analyze_dialogue.py assets/sample-original.txt
 python3 scripts/analyze_dialogue.py assets/hongguo-original.txt --expected-episodes 3 --review-turns --context assets/dialogue-budget-example.json
 python3 scripts/analyze_dialogue.py assets/serial-original.txt --start 18 --expected-episodes 2
 python3 scripts/check_revision.py --help
+python3 scripts/check_script.py assets/drafts/example.txt --format draft --expected-episodes 2
+python3 scripts/analyze_dialogue.py assets/drafts/example.txt --format draft --review-turns
+python3 scripts/scene_wardrobe.py assets/drafts/example.txt --format draft
+python3 scripts/check_progress.py assets/drafts/example.txt --state assets/state.json
 python3 -B -m unittest discover -s tests
 ```
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""从 O2 正文生成本批登记底稿，可沿用规划或核对同范围的编剧登记。只读 UTF-8 文件。"""
+"""从 O2 正文或创作稿生成本批登记底稿，可沿用规划或核对同范围的编剧登记。只读 UTF-8 文件。"""
 import argparse
 from copy import deepcopy
 import hashlib
@@ -46,8 +46,8 @@ def resolver(index, prefix, reserved, pending):
     return resolve
 
 
-def draft(text, start=1, plan=None):
-    report = fmt.check(text, start=start)
+def draft(text, start=1, plan=None, input_format="o2"):
+    report = fmt.check(text, start=start, input_format=input_format)
     if report["errors"]:
         first = next(i for i in report["issues"] if i["level"] == "ERROR")
         raise ValueError(f'第{first["line"]}行 {first["message"]}，请先用 check_script.py 核对正文')
@@ -66,13 +66,18 @@ def draft(text, start=1, plan=None):
     reserved = set(locations) | set(characters)
     location_id = resolver(locations, "L", reserved, result["pending"])
     character_id = resolver(characters, "C", reserved, result["pending"])
-    rows = [s.strip() for s in text.splitlines() if s.strip()]
+    raw_rows = [s.strip() for s in text.splitlines() if s.strip()]
+    rows = [s.strip() for s in fmt.prepare(text, input_format).splitlines() if s.strip()]
+    # Hash original nonempty lines. Voice adapters must not mask changes to cues.
+    if input_format == "draft":
+        result["voice_only_candidates"] = report["voice_only_candidates"]
     # 只按当前正文建场，不能把上一批的穿着和进出状态当成本批事实。
     heads = [(i, m) for i, s in enumerate(rows) if (m := fmt.SCENE_RE.fullmatch(s))]
     for n, (i, m) in enumerate(heads):
         ep, number, place, time, side = m.groups()
         stop = heads[n + 1][0] if n + 1 < len(heads) else len(rows)
-        body = [s for s in rows[i:stop] if s != '（本集完）' and not fmt.EPISODE_RE.fullmatch(s)]
+        body = [raw_rows[j] for j in range(i, stop)
+                if rows[j] != '（本集完）' and not fmt.EPISODE_RE.fullmatch(rows[j])]
         digest = hashlib.sha256('\n'.join(body).encode('utf-8')).hexdigest()
         location = location_id(place)
         cast = {}
@@ -82,6 +87,11 @@ def draft(text, start=1, plan=None):
                 uid = character_id(name)
                 cast[name] = {"entity_id": uid, "presence": None, "appearance_variant": None,
                               "in": None, "out": None}
+        for name in report.get("voice_only_candidates", {}).get(f"{ep}-{number}", []):
+            cast[name] = {"entity_id": character_id(name), "presence": "仅声音",
+                          "source": f"{ep}-{number} 回忆原声，原出场名单未列此人，需核对",
+                          "appearance_variant": None, "in": None, "out": None}
+            result["pending"].append(f"{ep}-{number} {name} 核对回忆来源与入画情况")
         scenes[f"{ep}-{number}"] = dict(place=place, time=time, side=side, sha256=digest,
                                        location_id=location, area=None, space_version=None,
                                        space_state=None, story_time=None, cast=cast)
@@ -210,10 +220,11 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--plan", type=Path, help="从规划或上批 JSON 沿用场景、人物与服装档案")
     mode.add_argument("--check", type=Path, help="核对同一批次的 JSON 登记，省略时输出待补底稿")
+    fmt.add_format_argument(parser)
     args = parser.parse_args()
     try:
         plan = load_record(args.plan) if args.plan else None
-        result = draft(args.file.read_text(encoding="utf-8-sig"), args.start, plan)
+        result = draft(args.file.read_text(encoding="utf-8-sig"), args.start, plan, args.input_format)
         if args.check:
             result = check(result, load_record(args.check))
     except (OSError, ValueError) as exc:

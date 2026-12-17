@@ -1,8 +1,8 @@
 {
-  "schema_version": "1.0",
+  "schema_version": "1.1",
   "template_only": true,
   "project": null,
-  "sop_version": "1.7",
+  "sop_version": "1.8",
   "content_review": {
     "status": "not_reviewed",
     "reviewed_version": null,
@@ -68,6 +68,26 @@
     "candidate_case_ids": [],
     "accepted_case_versions": [],
     "pending_sop_change_ids": []
+  },
+  "editorial_mode": {
+    "enabled": false,
+    "decision_maker": null,
+    "executive_writer": null,
+    "next_brief_authorization": null,
+    "project_format": null,
+    "han_per_second": null
+  },
+  "episode_tracking": {
+    "outline_version": null,
+    "written": null,
+    "editor_passed": null,
+    "user_confirmed": null,
+    "revision_open": null,
+    "archive_verified": null,
+    "archive_sha256": null,
+    "registered": null,
+    "next_assignment": null,
+    "evidence": []
   },
   "completed_episodes": [],
   "last_verified_episode": null,

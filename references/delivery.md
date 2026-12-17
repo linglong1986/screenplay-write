@@ -42,3 +42,17 @@ python3 scripts/check_script.py 全剧正文.txt --expected-episodes 80 --longfo
 制作前按定稿确认实际集场，交同版[场景清单、人物造型与服装清单、逐场对应及参考图需求](scene-wardrobe.md)。未采用的计划、未写范围和待设计项分列，勿把所有设想都列为必需制图任务。投稿13栏和纯正文不夹入登记编号或内部说明。正文保留影响剧情和辨认的穿着、换装动作。
 
 分别整理投稿稿和内部资料。内部包含来源与版本、取舍、状态账、伏笔、修订、审核、读演范围、制作风险和验收报告。按约定打包时生成文件清单，另处解压，比较路径、大小和 SHA-256，验证 JSON、引用与非空。只交付已完成范围，不以工程检查代替编剧签审或平台结论。
+
+## 只读识别创作稿
+
+`check_script.py`、`analyze_dialogue.py` 和 `scene_wardrobe.py` 默认严格 O2。检查用户创作稿时，三者都选 `--format draft`。两个模式共用编号、场头、发声人和结束标记检查。选择创作稿不构成投稿格式验收。保留原稿，不把内部适配结果写回。
+
+```sh
+python3 scripts/check_script.py assets/drafts/example.txt --format draft
+python3 scripts/analyze_dialogue.py assets/drafts/example.txt --format draft --review-turns
+python3 scripts/scene_wardrobe.py assets/drafts/example.txt --format draft
+```
+
+创作稿允许“第一集《集名》”、场头和名单之间留空行、“人物：对白”、“人物（OS）（续）：心声”、“人物（画外）：原声”、“人物（回忆VO）：回忆”和名单中“人物（含回忆声音）”。同一人在场又被引用时只登记一次，分别查当下动作和回忆声源。只有明确标注的回忆原声可以作为名单外的待核声源，现场发声人漏列仍报错。没有标注的声音、昵称和其他混写方式须人工确认。所有定位按原稿实际行号。
+
+示例和脚本均可离线运行，默认不请求外部服务。

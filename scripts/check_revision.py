@@ -6,7 +6,7 @@ import json
 import re
 import sys
 
-DIALOGUE = re.compile(r'^(?P<vo>【VO】)?(?P<name>[^：:（(\s【】△]{1,32})(?P<hint>（[^）]*）|\([^)]*\))?\s*[：:](?P<line>.*)$')
+DIALOGUE = re.compile(r'^(?P<vo>【VO】)?(?P<name>[^：:（(\s【】△]{1,32})(?P<hint>（[^）]*）(?:（续）)?|\([^)]*\))?\s*[：:](?P<line>.*)$')
 TIME = r'(?:\d{1,2}:)?\d{1,2}:\d{2}(?:[.,:]\d{1,3})?'
 TIME_PREFIX = re.compile(rf'^(?:\[{TIME}\]|【{TIME}】|{TIME}(?!\d))\s*')
 METADATA = re.compile(r'^(?:出场人物|人物|场次|场号|集号|时间|时码|地点|字幕|标题|剧名|备注|说明)\s*[：:]')
@@ -28,7 +28,7 @@ def parse(line):
     m=DIALOGUE.fullmatch(t)
     if m and not m['name'].isdecimal():
         hint=m['hint'] or ''
-        medium='VO' if m['vo'] else ('OS' if 'OS' in hint.upper() else '现场')
+        medium='VO' if m['vo'] or hint in ('（回忆VO）','（回忆声音）','（画外）','（VO）') else ('OS' if 'OS' in hint.upper() else '现场')
         return ('dialogue',line[:offset+m.start('line')],(m['name'],medium),m['line'])
     if t.startswith('【VO】'):
         return ('audio',line[:offset+4],'',t[4:])
