@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""按集、场和连续发言统计 O2 纯正文。只读本地文件，输出 JSON，不评分或改稿。"""
+"""按集、场统计 O2 纯正文，定位连续发言和连续无台词段。只读本地文件，输出 JSON。"""
 import argparse
 from decimal import Decimal
 import json
@@ -11,8 +11,10 @@ import sys
 
 if __package__:
     from . import check_script as fmt
+    from . import voice_gaps
 else:
     import check_script as fmt
+    import voice_gaps
 
 
 CHANNELS = ("dialogue", "os", "vo")
@@ -21,7 +23,7 @@ MARK = re.compile(r"【[^】]*】")
 END = re.compile(r'[。！？!?…]+[”’」』）"\']*')
 MEASURED = ("readthrough", "cut")
 BUDGET_KEYS = {"reserve_seconds", "han_per_second"}
-CONTEXT_KEYS = {"kind", "target_seconds", "seconds", "source"} | BUDGET_KEYS
+CONTEXT_KEYS = {"kind", "target_seconds", "seconds", "source", "speech_intervals"} | BUDGET_KEYS
 
 
 def counts():
@@ -106,15 +108,22 @@ def parse_episodes(text, start, context):
         if fmt.EPISODE_RE.fullmatch(line):
             number = start + len(episodes)
             ep = episode(number, context.get(str(number), {}))
+            events = []
             episodes.append(ep)
             continue
         header = fmt.SCENE_RE.fullmatch(line)
         if header:
             scene = scene_stats(header[1] + "-" + header[2])
+            if ep["scenes"]:
+                events.append((row, scene["scene"], False))
             ep["scenes"].append(scene)
             continue
-        if line.startswith("出场人物：") or line == "（本集完）":
+        if line == "（本集完）":
+            ep["voice_gaps"] = voice_gaps.review(number, events, ep["context"])
             continue
+        if line.startswith("出场人物："):
+            continue
+        spoken = False
         for caption in SUBTITLE.findall(line):
             add(ep["subtitles"], length(caption))
             add(scene["subtitles"], length(caption))
@@ -128,6 +137,9 @@ def parse_episodes(text, start, context):
             match = fmt.DIALOGUE_RE.fullmatch(line)
             if match:
                 record(ep, match, scene, row)
+                # Preserve historical entry counts, but an ellipsis alone is no speech.
+                spoken = any(c.isalnum() for c in MARK.sub("", match[4]))
+        events.append((row, scene["scene"], spoken))
     return episodes
 
 
@@ -247,6 +259,9 @@ def analyze(text, start=1, expected=None, context=None, reference=None, review_t
     if reference not in (None, "dialogue", "spoken"):
         raise ValueError("对照口径仅支持 dialogue 或 spoken")
     report["episodes"] = parse_episodes(text, start, context)
+    report["voice_gap_review"] = ("连续无台词时长单列。candidates 只定位纸稿，须人工核对停顿和跨画面人声。"
+                                  "timeline 仅按所给整集发声区间计算，缺资料为 null。"
+                                  "满3秒复核，超过5秒重点复核，保留有戏剧价值的沉默。")
     report["groups"] = summarize(report["episodes"], reference, review_turns)
     if review_turns:
         report["turn_review"] = "编辑提示。连续发言超过25个汉字检查接话点，达到40个重点复核。非平台限制，保留定词。"
@@ -261,7 +276,7 @@ def main():
     parser.add_argument("file", type=Path)
     parser.add_argument("--start", type=fmt.positive, default=1, help="本批首集编号")
     parser.add_argument("--expected-episodes", type=fmt.positive, help="本批应有集数")
-    parser.add_argument("--context", type=Path, help="可选，本批集型、时长及发声预算试算资料 JSON")
+    parser.add_argument("--context", type=Path, help="可选，本批集型、时长、发声预算与整集 speech_intervals 资料 JSON")
     parser.add_argument("--review-turns", action="store_true",
                         help="按连续发言提示超过25字和达到40字的位置，仅供编辑复核")
     parser.add_argument("--reference", choices=("dialogue", "spoken"),
