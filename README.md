@@ -2,7 +2,7 @@
 
 从一个点子写到分集剧本，或把小说改成可表演的场景。原创和改编共用一个入口。改编时会核对原文、人物知情范围和改动依据。只想润色一场戏，也可以单独提出。
 
-[技能入口](SKILL.md) · [故事因果检查](references/eight-beats.md) · [首集选切点](references/first-episode.md) · [爽点与长篇推进](references/serial.md) · [工作表](assets/workbook.md) · [语言精修](references/humanizer-drama.md) · [台词容量与节奏](references/dialogue-density.md)
+[技能入口](SKILL.md) · [红果十讲](references/hongguo.md) · [爆款潜力诊断](references/hit-review.md) · [故事因果检查](references/eight-beats.md) · [首集选切点](references/first-episode.md) · [爽点与长篇推进](references/serial.md) · [工作表](assets/workbook.md) · [语言精修](references/humanizer-drama.md) · [台词容量与节奏](references/dialogue-density.md)
 
 ## 安装
 
@@ -38,6 +38,29 @@ git clone https://github.com/linglong1986/screenplay-write.git .agents/skills/sc
 | P08 交付 | 整理定稿和交付材料，内部检查记录另存。 |
 
 默认逐阶段审核，P06 按批审核。明确要求“一次写到 P03”时，会在 P03 交审，中间各版保留自审记录。单说“继续”或“自动挡”不会扩大授权。无需再批八段或另交故事卡。只想改一句台词、审一个结局或试写一场，直接说明范围即可。
+
+## 把红果十讲用进短剧创作
+
+从[十讲的用法和学习来源](references/hongguo.md)按问题进入。完整短剧项目在当前阶段自动检查，保留原来的八段因果和逐阶段审核。也能单独检验一个点子、一对集尾集头或一份锁稿。只依据提供的材料判断，不能预测市场结果。
+
+> $screenplay-writer 给这个点子做两版定位。换一个真正会改变行动的条件。各拟一个片名，指出第一次让人信服的动作。只做 P01。
+
+> $screenplay-writer 只诊断这版大纲的爆款潜力。第一次反击成功以后，观众还在等哪件事？找出一处最该保留的回报和一处可能放弃追看的位置。保留锁稿，不推进阶段。
+
+[《我外婆是那场雨》三集短样](assets/hongguo-original.txt)与[创作取舍](references/hongguo-practice.md)展示一次完整尝试。孩子画纸上擦掉的一朵云，怎样让一次如愿以偿变成下一集的难题？
+
+[《妈，往我正手喂》逆袭练习](references/hongguo-rally.md)把同一个动作写三次。第一次是照顾女儿，第二次是为了赢球，第三次却差点输掉比赛。
+
+可在技能根目录离线查方法。原文链接仅供追溯。
+
+```sh
+python3 scripts/find_cases.py 红果
+python3 scripts/find_cases.py "红果 信息差"
+python3 scripts/find_cases.py HG07
+python3 scripts/find_cases.py 爆款诊断
+python3 scripts/find_cases.py 红果练习
+python3 scripts/find_cases.py "红果 逆袭练习"
+```
 
 ## 试写一场
 

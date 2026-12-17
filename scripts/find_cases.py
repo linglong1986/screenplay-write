@@ -107,12 +107,40 @@ def version_cuts(episode=None):
     return ''
 
 
+def hongguo(query, limit):
+    """Keep course notes separate from work titles and film evidence."""
+    if query in ('爆款', '爆款诊断', '爆款潜力', '爆款潜力诊断'):
+        return (ROOT / 'hit-review.md').read_text(encoding='utf-8').strip()
+    if query in ('练习', '实战', '我外婆是那场雨'):
+        return (ROOT / 'hongguo-practice.md').read_text(encoding='utf-8').strip()
+    if query in ('逆袭练习', '妈，往我正手喂'):
+        return (ROOT / 'hongguo-rally.md').read_text(encoding='utf-8').strip()
+    cards = sections('hongguo')
+    if query in ('', '目录', '十讲'):
+        return '\n'.join(c.splitlines()[0] for c in list(cards.values())[:limit])
+    number = re.fullmatch(r'(?:HG|第)?([0-9]{1,2})(?:讲|期)?', query.upper())
+    if number:
+        return cards.get('HG' + number[1].zfill(2), '')
+    key = query.casefold()
+    # A heading match is more specific than a passing mention in another lesson.
+    hits = [c for c in cards.values() if key in c.casefold()]
+    hits.sort(key=lambda c: key not in c.splitlines()[0].casefold())
+    return '\n\n'.join(hits[:limit or DEFAULT_CASES])
+
+
 def search(term, limit=None):
     term = term.strip()
     if not term:
         return ''
     # Leave the limit unset for full directories. Specific problems open one case by default.
     count = limit or DEFAULT_CASES
+    if re.fullmatch(r'HG[0-9]+', term.upper()) or term in ('爆款诊断', '爆款潜力诊断'):
+        return hongguo(term, limit)
+    if term in ('红果十讲', '红果练习', '红果逆袭练习'):
+        return hongguo(term[2:], limit)
+    course = re.match(r'^红果(?:课程)?(?:[\s：:]+|$)', term)
+    if course:
+        return hongguo(term[course.end():].strip(), limit)
     pair = re.match(r'^联读(?:[\s：:]+|$)', term)
     if pair:
         return paired_cases(term[pair.end():].strip(), limit)
@@ -171,8 +199,8 @@ def search(term, limit=None):
 
 
 if __name__ == '__main__':
-    ap = argparse.ArgumentParser(description='按稿件问题、作品简称或 B/F/S/M/R 编号找写法。')
-    ap.add_argument('query', help='例如 爽点设计、中后段、付费卡点、B03、首集、联读 暴雨、分集对照 233、剧情驱动、F09、S004 或 M27')
+    ap = argparse.ArgumentParser(description='按稿件问题、作品简称或 HG/B/F/S/M/R 编号找写法。')
+    ap.add_argument('query', help='例如 红果、"红果 信息差"、HG06、爆款诊断、红果练习、爽点设计、中后段、付费卡点、B03、首集、联读 暴雨、分集对照 233、剧情驱动、F09、S004 或 M27')
     ap.add_argument('--limit', type=int, help='最多返回的案例数，联读按作品计。默认取 1 个，目录默认列全')
     args = ap.parse_args()
     if args.limit is not None and args.limit < 1:
