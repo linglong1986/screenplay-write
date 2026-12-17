@@ -62,6 +62,12 @@ python3 scripts/find_cases.py 红果练习
 python3 scripts/find_cases.py "红果 逆袭练习"
 ```
 
+## 单集独立入戏
+
+> $screenplay-writer 假设观众从第三集点进来，先只看这一集，再连着第二集结尾看。哪里缺了前提，哪里可以留悬念？只给 Gemini 修改方向和验收标准，不代写台词。
+
+短剧从分集设计到逐集复审都用[单集独立入戏](references/episode-entry.md)。单看时找本集的证据，连看时找第一处新进展。两项分开判断。只给一集也能检查单看效果，缺失的上集衔接留待核实。
+
 ## 试写一场
 
 **原创**
@@ -143,6 +149,7 @@ python3 scripts/find_cases.py "联读 姐妹话事人"
 python3 scripts/find_cases.py 分集对照
 python3 scripts/find_cases.py "分集对照 233"
 python3 scripts/find_cases.py "首集 让利"
+python3 scripts/find_cases.py 单集独立入戏
 python3 scripts/find_cases.py "长篇 装傻" --limit 1
 python3 scripts/find_cases.py 剧情驱动
 python3 scripts/find_cases.py 爽点设计 --limit 1

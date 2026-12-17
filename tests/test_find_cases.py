@@ -11,6 +11,29 @@ def ids(result):
 
 
 class FindCasesTest(unittest.TestCase):
+    def test_episode_entry_queries_return_the_guide_without_first_episode_cards(self):
+        guide = (find_cases.ROOT / 'episode-entry.md').read_text(encoding='utf-8').strip()
+        for term in ('单集独立入戏', '单集独立观看', '单集独立观看测试', '前情依赖', '连看重复'):
+            with self.subTest(term=term):
+                self.assertEqual(find_cases.search(term), guide)
+                self.assertEqual(find_cases.search(' ' + term + ' ', 1), guide)
+        self.assertTrue(ids(find_cases.search('首集')))
+        self.assertTrue(ids(find_cases.search('跨集')))
+
+    def test_episode_entry_links_and_example_scenes(self):
+        guide = find_cases.ROOT / 'episode-entry.md'
+        for name in ('../SKILL.md', '../assets/workbook.md', 'workflow.md',
+                     'episode.md', 'review.md', 'hit-review.md'):
+            source = find_cases.ROOT / name
+            links = re.findall(r'\]\(([^)#]+)', source.read_text(encoding='utf-8'))
+            targets = [(source.parent / link).resolve() for link in links if '://' not in link]
+            self.assertIn(guide.resolve(), targets, name)
+        examples = re.findall(r'\[.*?(\d+-\d+)\]\(([^)]+\.txt)\)', guide.read_text(encoding='utf-8'))
+        self.assertGreaterEqual(len(examples), 2)
+        for scene, link in examples:
+            script = (guide.parent / link).read_text(encoding='utf-8')
+            self.assertRegex(script, rf'(?m)^{scene}\s')
+
     def test_one_case_by_default_and_comparison_on_request(self):
         self.assertEqual(ids(find_cases.search("爽点设计")), ["B03"])
         self.assertEqual(ids(find_cases.search("爽点设计", 2)), ["B03", "B07"])

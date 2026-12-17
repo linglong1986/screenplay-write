@@ -132,6 +132,8 @@ def search(term, limit=None):
     term = term.strip()
     if not term:
         return ''
+    if term in ('单集独立入戏', '单集独立观看', '单集独立观看测试', '前情依赖', '连看重复'):
+        return (ROOT / 'episode-entry.md').read_text(encoding='utf-8').strip()
     # Leave the limit unset for full directories. Specific problems open one case by default.
     count = limit or DEFAULT_CASES
     if re.fullmatch(r'HG[0-9]+', term.upper()) or term in ('爆款诊断', '爆款潜力诊断'):
@@ -200,7 +202,7 @@ def search(term, limit=None):
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(description='按稿件问题、作品简称或 HG/B/F/S/M/R 编号找写法。')
-    ap.add_argument('query', help='例如 红果、"红果 信息差"、HG06、爆款诊断、红果练习、爽点设计、中后段、付费卡点、B03、首集、联读 暴雨、分集对照 233、剧情驱动、F09、S004 或 M27')
+    ap.add_argument('query', help='例如 红果、"红果 信息差"、HG06、爆款诊断、红果练习、爽点设计、中后段、付费卡点、B03、首集、单集独立入戏、联读 暴雨、分集对照 233、剧情驱动、F09、S004 或 M27')
     ap.add_argument('--limit', type=int, help='最多返回的案例数，联读按作品计。默认取 1 个，目录默认列全')
     args = ap.parse_args()
     if args.limit is not None and args.limit < 1:
