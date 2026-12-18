@@ -104,6 +104,80 @@ class OpeningTest(unittest.TestCase):
             self.assertIn("开场首句有效人声", book.split(f"## T{n} ", 1)[1].split("\n## ", 1)[0])
 
 
+class SceneDialogueTest(unittest.TestCase):
+    def test_draft_silent_final_scene_is_reported_even_without_timing(self):
+        body = ("甲：走吧。\n△甲起身。\n\n54-2 路边 午后 外\n\n出场人物：甲，乙\n"
+                "△甲过马路。\n△乙朝她挥手。\n△两人望向路口。")
+        report = analyze_dialogue.analyze(script(body, 54), start=54, input_format="draft")
+        summary = report["zero_dialogue_review"]
+        self.assertEqual(summary["scenes_checked"], 2)
+        self.assertEqual(summary["no_speech"], ["54-2"])
+        self.assertEqual(summary["os_vo_only"], [])
+        gaps = report["episodes"][0]["voice_gaps"]
+        item, = gaps["zero_dialogue_scenes"]
+        self.assertEqual((item["header_line"], item["last_line"]), (7, 12))
+        self.assertEqual((item["previous_voice_line"], item["next_voice_line"]), (4, None))
+        self.assertEqual(gaps["candidates"][0]["first_line"], 5)
+        self.assertEqual(gaps["candidates"][0]["last_scene"], "54-2")
+        self.assertIsNone(gaps["timeline"])
+        self.assertNotIn("seconds", item)
+
+    def test_consecutive_scenes_have_separate_findings_and_one_gap(self):
+        text = script("甲（低声）：A\n1-2 车内 日 内\n出场人物：甲\n甲（停顿）：……\n"
+                      "【VO】雨声。\n1-3 路边 日 外\n出场人物：乙\n【字幕：次日】\n"
+                      "△乙伸手。\n1-4 大厅 日 内\n出场人物：乙\n乙（低声）：2")
+        report = analyze_dialogue.analyze(text)
+        ep = report["episodes"][0]
+        self.assertNotIn("entry_details", ep)
+        self.assertEqual(report["zero_dialogue_review"]["no_speech"], ["1-2", "1-3"])
+        self.assertEqual(ep["scenes"][1]["dialogue"]["entries"], 1)
+        self.assertEqual(ep["scenes"][1]["voice_cues"]["dialogue"], 0)
+        self.assertEqual(len(ep["voice_gaps"]["candidates"]), 1)
+        for item in ep["voice_gaps"]["zero_dialogue_scenes"]:
+            self.assertEqual((item["previous_voice_line"], item["next_voice_line"]), (4, 15))
+
+    def test_os_and_person_vo_are_not_silent_or_live_dialogue(self):
+        body = ("甲（低声）：开门。\n1-2 车内 日 内\n出场人物：乙\n乙（OS）：来不及了。\n"
+                "【VO】乙（电话）：快走！\n1-3 大厅 日 内\n出场人物：甲\n甲（低声）：等等！")
+        report = analyze_dialogue.analyze(script(body))
+        ep = report["episodes"][0]
+        self.assertEqual(report["zero_dialogue_review"]["no_speech"], [])
+        self.assertEqual(report["zero_dialogue_review"]["os_vo_only"], ["1-2"])
+        self.assertEqual(ep["scenes"][1]["voice_cues"], dict(dialogue=0, os=1, vo=1))
+        item, = ep["voice_gaps"]["zero_dialogue_scenes"]
+        self.assertEqual((item["previous_voice_line"], item["next_voice_line"]), (4, 11))
+
+    def test_scene_list_does_not_depend_on_timing_or_neighbouring_episodes(self):
+        text = (script("甲（低声）：快上车。\n8-2 路边 日 外\n出场人物：乙\n△乙招手。", 8)
+                + script("△乙系上安全带。", 9) + script("乙（轻声）：好了。", 10))
+        for end in (1, 2):
+            report = analyze_dialogue.analyze(text, 8, 3, {
+                "8": dict(seconds=2, source="cut", speech_intervals=[[0, end]])})
+            self.assertEqual(report["zero_dialogue_review"]["no_speech"], ["8-2", "9-1"])
+            a, b, c = [ep["voice_gaps"] for ep in report["episodes"]]
+            self.assertEqual(a["timeline"]["review_count"], 0)
+            self.assertIsNone(a["zero_dialogue_scenes"][0]["next_voice_line"])
+            item, = b["zero_dialogue_scenes"]
+            self.assertIsNone(item["next_voice_line"])
+            self.assertIsNone(item["previous_voice_line"])
+            self.assertEqual(c["zero_dialogue_scenes"], [])
+
+    def test_invalid_format_is_not_a_clean_scan(self):
+        self.assertIsNone(analyze_dialogue.analyze("缺少场号")["zero_dialogue_review"])
+
+    def test_review_and_revision_paths_include_scene_scan(self):
+        guide = (ROOT / "references/voice-gaps.md").read_text(encoding="utf-8").strip()
+        for term in ("整场没台词", "零对白场", "逐场零对白检查", "跨场无人声"):
+            self.assertEqual(find_cases.search(term), guide)
+        for term in ("严格审查", "Gemini 修改指令", "Gemini 修复指令", "gemini修复指令", "HG09"):
+            self.assertIn("逐场零对白检查", find_cases.search(term))
+        for name in ("SKILL.md", "agents/openai.yaml", "README.md"):
+            self.assertIn("逐场零对白检查", (ROOT / name).read_text(encoding="utf-8"))
+        book = (ROOT / "assets/workbook.md").read_text(encoding="utf-8")
+        for n in (11, 12, 17):
+            self.assertIn("逐场零对白检查", book.split(f"## T{n} ", 1)[1].split("\n## ", 1)[0])
+
+
 class VoiceGapsTest(unittest.TestCase):
     def test_scene_cuts_effects_subtitles_and_ellipsis_do_not_restart_clock(self):
         body = """△甲独处。

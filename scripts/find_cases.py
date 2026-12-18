@@ -161,14 +161,15 @@ def search(term, limit=None):
     term = term.strip()
     if not term:
         return ''
-    if term in ('创作指令', '修改指令', '总编协作', 'Gemini 创作指令', 'Gemini 修改指令'):
+    if term == '总编协作' or re.fullmatch(r'(?:Gemini\s*)?(?:创作|修改|修复)指令', term, re.I):
         return (ROOT / 'editorial.md').read_text(encoding='utf-8').strip()
     if full_review_query(term):
         return (ROOT / 'full-review.md').read_text(encoding='utf-8').strip()
     if term in ('场景规划', '服装规划', '人物服装规划', '场景与人物服装规划', '人物服装清单',
                 '场景登记', '人物服装登记', '场景与人物服装', '场景与人物服装登记', '服装接戏'):
         return (ROOT / 'scene-wardrobe.md').read_text(encoding='utf-8').strip()
-    if term in ('开场没台词', '开场无台词', '开场首句有效人声', '首句有效人声', '连续无台词时长', '声音分布'):
+    if term in ('开场没台词', '开场无台词', '开场首句有效人声', '首句有效人声', '连续无台词时长', '声音分布',
+                '逐场零对白检查', '零对白', '零对白场', '整场无台词', '整场没台词', '跨场无人声'):
         return (ROOT / 'voice-gaps.md').read_text(encoding='utf-8').strip()
     if term in ('单集独立入戏', '单集独立观看', '单集独立观看测试', '前情依赖', '连看重复'):
         return (ROOT / 'episode-entry.md').read_text(encoding='utf-8').strip()

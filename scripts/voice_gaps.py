@@ -1,4 +1,5 @@
-"""Flag every opening separately. Compute full-episode gaps only from speech intervals."""
+"""Flag openings and scenes without dialogue. Only speech intervals establish durations."""
+from bisect import bisect_left, bisect_right
 from decimal import Decimal
 import math
 
@@ -7,6 +8,30 @@ def position(first, last):
     if first and last:
         return "全集"
     return "开场" if first else "集尾" if last else "中段"
+
+
+def zero_dialogue_scenes(scenes, events):
+    """One finding per scene even when several scenes share one continuous gap."""
+    voices = [row for row, _, spoken in events if spoken]
+    ends = {scene: row for row, scene, _ in events}
+    findings = []
+    for scene in scenes:
+        cues = scene["voice_cues"]
+        if cues["dialogue"]:
+            continue
+        start = scene["header_line"]
+        end = ends[scene["scene"]]
+        left, right = bisect_left(voices, start), bisect_right(voices, end)
+        # For OS/VO-only scenes, both neighbours must still be outside the scene.
+        voiced = bool(cues["os"] or cues["vo"])
+        findings.append(dict(
+            scene=scene["scene"], header_line=start, last_line=end,
+            kind="os_vo_only" if voiced else "no_speech",
+            previous_voice_line=voices[left - 1] if left else None,
+            next_voice_line=voices[right] if right < len(voices) else None,
+            attention=("仅有 OS 或人物 VO，核声源、作用和现场回应" if voiced else
+                       "整场未写人物台词，核跨场发声、连续时长和保留理由")))
+    return findings
 
 
 def candidates(events):

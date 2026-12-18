@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""按集、场统计 O2 投稿稿或创作稿，定位连续发言和连续无台词段。只读本地文件，输出 JSON。"""
+"""按集、场统计 O2 投稿稿或创作稿，定位零对白场、连续发言和连续无台词段。只读本地文件，输出 JSON。"""
 import argparse
 from decimal import Decimal
 import json
@@ -44,8 +44,9 @@ def episode(number, context):
                 scenes=[], turn_details=[])
 
 
-def scene_stats(scene):
-    return dict(scene=scene, **{key: counts() for key in (*CHANNELS, "spoken")},
+def scene_stats(scene, row):
+    return dict(scene=scene, header_line=row, voice_cues=dict.fromkeys(CHANNELS, 0),
+                **{key: counts() for key in (*CHANNELS, "spoken")},
                 longest=None, action_rows=0, sound_rows=0, subtitles=counts())
 
 
@@ -97,6 +98,10 @@ def record(ep, match, scene, row):
     person = ep["speakers"].setdefault(speaker, {})
     for key in (channel, "spoken"):
         add(person.setdefault(key, counts()), size)
+    # Keep historical entry counts, but do not let punctuation stand in for speech.
+    if any(c.isalnum() for c in payload):
+        scene["voice_cues"][channel] += 1
+        return channel
 
 
 def trace_recall(match, seen, scene, row):
@@ -130,13 +135,14 @@ def parse_episodes(text, start, context, *, details=False):
             continue
         header = fmt.SCENE_RE.fullmatch(line)
         if header:
-            scene = scene_stats(header[1] + "-" + header[2])
+            scene = scene_stats(header[1] + "-" + header[2], row)
             if ep["scenes"]:
                 events.append((row, scene["scene"], False))
             ep["scenes"].append(scene)
             continue
         if line == "（本集完）":
             ep["voice_gaps"] = voice_gaps.review(number, events, ep["context"], first_cue)
+            ep["voice_gaps"]["zero_dialogue_scenes"] = voice_gaps.zero_dialogue_scenes(ep["scenes"], events)
             continue
         if line.startswith("出场人物："):
             continue
@@ -153,7 +159,7 @@ def parse_episodes(text, start, context, *, details=False):
         else:
             match = fmt.DIALOGUE_RE.fullmatch(line)
             if match:
-                record(ep, match, scene, row)
+                voice_channel = record(ep, match, scene, row)
                 if details and MARK.sub("", match[4]).strip():
                     channel = ep["turn_details"][-1]["channel"]
                     ep["entry_details"].append(dict(
@@ -164,11 +170,10 @@ def parse_episodes(text, start, context, *, details=False):
                     else:
                         seen.setdefault(match[2], []).append(
                             (match[2], match[4], scene["scene"], row, channel))
-                # Preserve historical entry counts, but an ellipsis alone is no speech.
-                spoken = any(c.isalnum() for c in MARK.sub("", match[4]))
+                spoken = voice_channel is not None
                 if spoken and first_cue is None:
                     first_cue = dict(scene=scene["scene"], line=row, speaker=match[2],
-                                     channel=ep["turn_details"][-1]["channel"])
+                                     channel=voice_channel)
         events.append((row, scene["scene"], spoken))
     return episodes
 
@@ -280,7 +285,7 @@ def analyze(text, start=1, expected=None, context=None, reference=None, review_t
             input_format="o2", details=False):
     checked = fmt.check(text, start, expected, input_format=input_format)
     report = dict(scope="仅作定位。条数、动作行及完全相同的长句不能判定时长、回应质量或信息重复。",
-                  issues=checked["issues"], episodes=[], groups=[])
+                  issues=checked["issues"], zero_dialogue_review=None, episodes=[], groups=[])
     if checked["errors"] or any(x["rule"] == "UNKNOWN" for x in checked["issues"]):
         report["status"] = "请先核对纯正文格式或未识别行，未统计"
         return report
@@ -293,6 +298,13 @@ def analyze(text, start=1, expected=None, context=None, reference=None, review_t
         report["voice_only_candidates"] = checked["voice_only_candidates"]
     report["episodes"] = parse_episodes(fmt.prepare(text, input_format), start, context,
                                         details=details or input_format == "draft")
+    summary = dict(scenes_checked=sum(len(ep["scenes"]) for ep in report["episodes"]),
+                   no_speech=[], os_vo_only=[],
+                   attention="逐场零对白检查。场号按正文列出，逐场核实跨场人声与留白价值，漏查或待核不得通过。")
+    for ep in report["episodes"]:
+        for item in ep["voice_gaps"]["zero_dialogue_scenes"]:
+            summary[item["kind"]].append(item["scene"])
+    report["zero_dialogue_review"] = summary
     report["voice_gap_review"] = ("逐集必查 opening，核实第一帧到首句有效人声。首声候选须人工辨别，漏查或待核不得通过。"
                                   "优先在首秒开口，超过2秒试前移或同步，满3秒说明必要性，超过5秒原则上退修。"
                                   "candidates 只定位纸稿，须人工核对停顿和跨画面人声。"

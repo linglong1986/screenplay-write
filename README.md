@@ -211,6 +211,8 @@ python3 scripts/find_cases.py "红果 逆袭练习"
 
 [统计脚本](scripts/analyze_dialogue.py)默认每集输出 `voice_gaps.opening`，起声时间未知时提示待核。纸稿可在分集资料中填 `"opening_estimate": [1.5, 3]`，有完整时间轴可另用 `effective_start` 标出首句有效人声。用 `python3 scripts/find_cases.py 开场没台词` 查看判定与示例。
 
+**逐场零对白检查。** 默认报告的 `zero_dialogue_review` 列已查场数、整场无台词和仅 OS／人物 VO 的场号。每集 `voice_gaps.zero_dialogue_scenes` 给出各场原行范围和前后发声行。不到 3 秒的过场、无人场和集尾钩子也查。逐场说明保留理由或修改目标，漏查或待核不得通过。给 Gemini 的修复指令列齐需改场次。用 `python3 scripts/find_cases.py 逐场零对白检查` 查看示例。
+
 每集交稿前另查[全片人物声音分布与连续无台词时长](references/voice-gaps.md)。满 3 秒复核戏剧价值和声音设计，超过 5 秒重点复核。统计脚本自动给出候选行段，提供整集发声时间轴后可计算间隔。保留有意义的沉默。
 
 ## 可选的本地检查
