@@ -24,7 +24,7 @@
 
 ## 独立审查项　连续无台词时长
 
-每集另按[连续无台词时长](voice-gaps.md)全程查人物声音分布，定位开场、转场、连续动作和集尾。下面十项不能代替这项复核。脚本默认列出 `voice_gaps.candidates`，有完整 `speech_intervals`、`source` 和 `seconds` 才能列出时间轴。语速和发声预算无法说明空档落在哪里。
+每集另按[连续无台词时长](voice-gaps.md)全程查人物声音分布，定位开场、转场、连续动作和集尾。下面十项不能代替这项复核。脚本默认逐集列出 `voice_gaps.opening` 和 `voice_gaps.candidates`。逐集回原文核开场首句有效人声，纸稿可用 `opening_estimate` 登记估时区间。有完整 `speech_intervals`、`source` 和 `seconds` 才能列出时间轴。语速和发声预算无法说明空档落在哪里。
 
 ## 十项检查与计数口径
 

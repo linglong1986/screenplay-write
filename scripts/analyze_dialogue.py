@@ -23,7 +23,8 @@ MARK = re.compile(r"【[^】]*】")
 END = re.compile(r'[。！？!?…]+[”’」』）"\']*')
 MEASURED = ("readthrough", "cut")
 BUDGET_KEYS = {"reserve_seconds", "han_per_second"}
-CONTEXT_KEYS = {"kind", "target_seconds", "seconds", "source", "speech_intervals"} | BUDGET_KEYS
+CONTEXT_KEYS = {"kind", "target_seconds", "seconds", "source", "speech_intervals",
+                "opening_estimate", "effective_start"} | BUDGET_KEYS
 
 
 def counts():
@@ -122,6 +123,7 @@ def parse_episodes(text, start, context, *, details=False):
             number = start + len(episodes)
             ep = episode(number, context.get(str(number), {}))
             events = []
+            first_cue = None
             if details:
                 ep.update(entry_details=[], recall_checks=[])
             episodes.append(ep)
@@ -134,7 +136,7 @@ def parse_episodes(text, start, context, *, details=False):
             ep["scenes"].append(scene)
             continue
         if line == "（本集完）":
-            ep["voice_gaps"] = voice_gaps.review(number, events, ep["context"])
+            ep["voice_gaps"] = voice_gaps.review(number, events, ep["context"], first_cue)
             continue
         if line.startswith("出场人物："):
             continue
@@ -164,6 +166,9 @@ def parse_episodes(text, start, context, *, details=False):
                             (match[2], match[4], scene["scene"], row, channel))
                 # Preserve historical entry counts, but an ellipsis alone is no speech.
                 spoken = any(c.isalnum() for c in MARK.sub("", match[4]))
+                if spoken and first_cue is None:
+                    first_cue = dict(scene=scene["scene"], line=row, speaker=match[2],
+                                     channel=ep["turn_details"][-1]["channel"])
         events.append((row, scene["scene"], spoken))
     return episodes
 
@@ -288,7 +293,9 @@ def analyze(text, start=1, expected=None, context=None, reference=None, review_t
         report["voice_only_candidates"] = checked["voice_only_candidates"]
     report["episodes"] = parse_episodes(fmt.prepare(text, input_format), start, context,
                                         details=details or input_format == "draft")
-    report["voice_gap_review"] = ("连续无台词时长单列。candidates 只定位纸稿，须人工核对停顿和跨画面人声。"
+    report["voice_gap_review"] = ("逐集必查 opening，核实第一帧到首句有效人声。首声候选须人工辨别，漏查或待核不得通过。"
+                                  "优先在首秒开口，超过2秒试前移或同步，满3秒说明必要性，超过5秒原则上退修。"
+                                  "candidates 只定位纸稿，须人工核对停顿和跨画面人声。"
                                   "timeline 仅按所给整集发声区间计算，缺资料为 null。"
                                   "满3秒复核，超过5秒重点复核，保留有戏剧价值的沉默。")
     report["groups"] = summarize(report["episodes"], reference, review_turns)
@@ -305,7 +312,7 @@ def main():
     parser.add_argument("file", type=Path)
     parser.add_argument("--start", type=fmt.positive, default=1, help="本批首集编号")
     parser.add_argument("--expected-episodes", type=fmt.positive, help="本批应有集数")
-    parser.add_argument("--context", type=Path, help="可选，本批集型、时长、发声预算与整集 speech_intervals 资料 JSON")
+    parser.add_argument("--context", type=Path, help="可选，集型、时长、发声预算、opening_estimate 或整集 speech_intervals 等资料 JSON")
     parser.add_argument("--review-turns", action="store_true",
                         help="按连续发言提示超过25字和达到40字的位置，仅供编辑复核")
     parser.add_argument("--reference", choices=("dialogue", "spoken"),
