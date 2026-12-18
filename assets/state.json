@@ -2,7 +2,7 @@
   "schema_version": "1.1",
   "template_only": true,
   "project": null,
-  "sop_version": "1.8",
+  "sop_version": "1.9",
   "content_review": {
     "status": "not_reviewed",
     "reviewed_version": null,

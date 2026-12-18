@@ -1,8 +1,9 @@
 """Keep the full review guide, T12 records and offline lookup in sync."""
+import json
 import re
 import unittest
 
-from scripts import analyze_dialogue, find_cases
+from scripts import analyze_dialogue, find_cases, read_scene
 
 
 ROOT = find_cases.ROOT.parent
@@ -14,8 +15,61 @@ def read(path):
 
 
 class FullReviewTest(unittest.TestCase):
+    def test_default_skill_and_project_templates_agree(self):
+        entry = read(ROOT / "SKILL.md")
+        agent = read(ROOT / "agents/openai.yaml").split("default_prompt:", 1)[1]
+        version = re.search(r"SOP ([\d.]+)", read(GUIDE))[1]
+        for text in (entry, agent):
+            self.assertIn("默认运用编剧五书", text)
+            self.assertIn("创作指令", text)
+            self.assertIn("修改指令", text)
+            self.assertIn("SOP " + version, text)
+        for name in ("state.json", "experience.json"):
+            template = json.loads(read(ROOT / "assets" / name))
+            self.assertTrue(template["template_only"])
+            self.assertEqual(template["sop_version"], version)
+
+    def test_instruction_queries_keep_the_example_and_scope_rules_together(self):
+        editor = read(GUIDE.parent / "editorial.md").strip()
+        for term in ("创作指令", "修改指令", "总编协作", "Gemini 创作指令", "Gemini 修改指令"):
+            self.assertEqual(find_cases.search(term, 1), editor)
+        for filename in ("editorial.md", "workflow.md", "full-review.md"):
+            page = read(GUIDE.parent / filename)
+            self.assertIn("](craft.md)", page)
+        self.assertIn("](full-review.md)", editor)
+        self.assertIn("](editorial.md)", read(GUIDE))
+
+    def test_creation_brief_covers_both_scenes_without_scripting_dialogue(self):
+        guide = find_cases.search("创作指令")
+        brief = guide.split("```text\n", 1)[1].split("```", 1)[0]
+        script = read(ROOT / "assets/serial-original.txt")
+        self.assertEqual(re.findall(r"^19-\d+", brief, re.M),
+                         re.findall(r"^19-\d+", script, re.M))
+        self.assertIn("只交本集正文", brief)
+        self.assertIn("验收", brief)
+        self.assertNotRegex(brief, r"(?m)^△|^(方梨|罗桂兰|金阿姨)：|CW\d{2}|HG\d{2}")
+
+    def test_review_evidence_follows_the_actual_turn_and_silent_ending(self):
+        script = read(ROOT / "assets/serial-original.txt")
+        evidence = find_cases.search("全维度审查").split("## 六、")[1]
+        objection = re.search(r"罗桂兰问「([^」]+)」", evidence)[1]
+        sound = read_scene.read_scene(script, "sound", ["19-1"], start=18)
+        action = read_scene.read_scene(script, "action", ["19-1"], start=18)
+
+        def line_number(rows, token):
+            return next(int(row.split("　", 1)[0]) for row in rows.splitlines() if token in row)
+
+        turns = [line_number(action, "租机 300"), line_number(sound, "罗桂兰：" + objection),
+                 line_number(action, "租机费划掉"), line_number(sound, "一百五。行。")]
+        self.assertEqual(turns, sorted(set(turns)))
+        ending = read_scene.read_scene(script, "action", ["19-2"], start=18)
+        self.assertIn("腾出半把椅子", ending)
+        self.assertTrue(ending.endswith("解下相机带，递了出去。"))
+        self.assertIn("试删", evidence)
+        self.assertIn("保留这段无对白动作", evidence)
+
     def test_full_review_queries_return_all_sections_even_with_a_case_limit(self):
-        for term in ("全维度审核", "全方位审查", "严格全方位审查", "全审", "逐集审稿", "逐集终审"):
+        for term in ("全维度审核", "全维度审查", "全方位审查", "严格全方位审查", "全审", "逐集审稿", "逐集终审"):
             with self.subTest(term=term):
                 self.assertEqual(find_cases.search(f" {term} ", 1), read(GUIDE).strip())
         for term, name in (("单集独立入戏", "episode-entry.md"), ("爆款诊断", "hit-review.md")):

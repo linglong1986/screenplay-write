@@ -4,11 +4,19 @@
 
 [安装](#安装) · [技能入口](SKILL.md) · [红果十讲](references/hongguo.md) · [爆款潜力诊断](references/hit-review.md) · [故事因果检查](references/eight-beats.md) · [首集选切点](references/first-episode.md) · [爽点与长篇推进](references/serial.md) · [工作表](assets/workbook.md) · [语言精修](references/humanizer-drama.md) · [台词容量与节奏](references/dialogue-density.md)
 
+## 编剧方法默认参与创作和审稿
+
+直接说要写什么、交什么即可。写作、续写、改编、下达指令和审稿都会用[编剧五书](references/craft.md)推演，短剧同时用红果十讲和八段因果。人物怎么选、对方为什么改变反应、结尾在哪儿停，都用当前稿里的细节回答。只要正文时不附理论过程。
+
+> $screenplay-writer 给我第 19 集创作指令。
+
+看[总编给执行编剧的示例](references/editorial.md)和[对照成稿的审查](references/full-review.md)。两张订单撞期，租一台相机就能两单都接。可女儿要独自掏钱，母亲答不答应？创作指令把这一轮交给编剧去写。审稿时再查母亲说了什么，女儿才改了账。
+
 ## 用编剧五书改一场戏
 
 儿子刚起了个头，台下的母亲就笑了。散场后，儿子嫌她笑早了。母亲把晚场票往他手上一拍，让他退钱。可他掏出钱包，她又一把按住了。
 
-先读[《笑早了》两场正文](assets/laugh-original.txt)，再看[三稿为什么换掉最后一句](references/craft-practice.md)。想改自己的剧本，可以从[编剧五书的八个练习](references/craft.md)里选一个问题。原创和改编共用，沿用现有阶段和工作表。
+先读[《笑早了》两场正文](assets/laugh-original.txt)，再看[三稿为什么换掉最后一句](references/craft-practice.md)。技能会从[八个练习](references/craft.md)里选用适合本稿的方法。原创和改编共用，沿用现有阶段和工作表。
 
 > $screenplay-writer 这两个人每句话都很顺，戏却推不动。替双方各想一次对方会怎么答。把最有理由拒绝的人写到真的拒绝，只改这一轮，保留结尾。
 
@@ -23,6 +31,7 @@ python3 scripts/find_cases.py 五书
 python3 scripts/find_cases.py "五书 对手戏"
 python3 scripts/find_cases.py CW05
 python3 scripts/find_cases.py 五书练习
+python3 scripts/find_cases.py 创作指令
 python3 scripts/read_scene.py assets/laugh-original.txt --view action
 python3 scripts/read_scene.py assets/laugh-original.txt --scene 1-2 --view sound
 python3 scripts/read_scene.py assets/drafts/example.txt --format draft --view blind
@@ -30,7 +39,7 @@ python3 scripts/read_scene.py assets/drafts/example.txt --format draft --view bl
 
 ## SOP 1.9 · 全维度审核与总编终审
 
-短剧正文审稿默认按[全维度审核清单](references/full-review.md)执行。每集逐项查完 18 个维度，再做 8 项整批连读复核。每集先单看能否入戏，再接上集尾看有没有推进。缺少大纲、邻集或实测资料时列出待核范围。只查台词、接戏等单项也可以。
+短剧正文审稿默认按[全维度审核清单](references/full-review.md)执行。每集逐项查完 18 个维度，再做 8 项整批连读复核。每集先单看能否入戏，再接上集尾看有没有推进。关键场逐一核实动机、拒绝或让步的依据、选择的代价和情绪回报。若结果符合大纲却缺少成立的过程，指出最早缺哪一步、影响什么、改后如何验收。缺少大纲、邻集或实测资料时列出待核范围。只查台词、接戏等单项也可以。
 
 > $screenplay-writer 请按锁定大纲对第 6–10 集做严格全方位审查。逐集给结论，再汇总整批问题，分开列出必须修改、可选优化和制作端处理。保留原稿。
 
