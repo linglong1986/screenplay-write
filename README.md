@@ -2,7 +2,31 @@
 
 从一个点子写到分集剧本，或把小说改成可表演的场景。原创和改编共用一个入口。改编时会核对原文、人物知情范围和改动依据。只想润色一场戏，也可以单独提出。
 
-[技能入口](SKILL.md) · [红果十讲](references/hongguo.md) · [爆款潜力诊断](references/hit-review.md) · [故事因果检查](references/eight-beats.md) · [首集选切点](references/first-episode.md) · [爽点与长篇推进](references/serial.md) · [工作表](assets/workbook.md) · [语言精修](references/humanizer-drama.md) · [台词容量与节奏](references/dialogue-density.md)
+[安装](#安装) · [技能入口](SKILL.md) · [红果十讲](references/hongguo.md) · [爆款潜力诊断](references/hit-review.md) · [故事因果检查](references/eight-beats.md) · [首集选切点](references/first-episode.md) · [爽点与长篇推进](references/serial.md) · [工作表](assets/workbook.md) · [语言精修](references/humanizer-drama.md) · [台词容量与节奏](references/dialogue-density.md)
+
+## 用编剧五书改一场戏
+
+儿子刚起了个头，台下的母亲就笑了。散场后，儿子嫌她笑早了。母亲把晚场票往他手上一拍，让他退钱。可他掏出钱包，她又一把按住了。
+
+先读[《笑早了》两场正文](assets/laugh-original.txt)，再看[三稿为什么换掉最后一句](references/craft-practice.md)。想改自己的剧本，可以从[编剧五书的八个练习](references/craft.md)里选一个问题。原创和改编共用，沿用现有阶段和工作表。
+
+> $screenplay-writer 这两个人每句话都很顺，戏却推不动。替双方各想一次对方会怎么答。把最有理由拒绝的人写到真的拒绝，只改这一轮，保留结尾。
+
+> $screenplay-writer 只审人物弧光。结尾他是真的换了做法，还是观众才知道他一直如此？用前后两处行动说明，证据不够的地方标出来。
+
+> $screenplay-writer 这三场可以互换。试换顺序，看哪种排法让观众带着不同的判断看最后一场。只给建议，保留原稿。
+
+在技能根目录可以[离线查询](scripts/find_cases.py)，也能按原行号[分读纸稿](scripts/read_scene.py)。`action` 看动作、特写和字幕，`sound` 看发声和音效，`blind` 遮去发言人和提示。创作稿加 `--format draft`。工具按标记筛选文本，实际听见什么、停多久还要结合原稿和读演。
+
+```sh
+python3 scripts/find_cases.py 五书
+python3 scripts/find_cases.py "五书 对手戏"
+python3 scripts/find_cases.py CW05
+python3 scripts/find_cases.py 五书练习
+python3 scripts/read_scene.py assets/laugh-original.txt --view action
+python3 scripts/read_scene.py assets/laugh-original.txt --scene 1-2 --view sound
+python3 scripts/read_scene.py assets/drafts/example.txt --format draft --view blind
+```
 
 ## SOP 1.9 · 全维度审核与总编终审
 

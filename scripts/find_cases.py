@@ -116,11 +116,26 @@ def hongguo(query, limit):
     if query in ('逆袭练习', '妈，往我正手喂'):
         return (ROOT / 'hongguo-rally.md').read_text(encoding='utf-8').strip()
     cards = sections('hongguo')
-    if query in ('', '目录', '十讲'):
-        return '\n'.join(c.splitlines()[0] for c in list(cards.values())[:limit])
     number = re.fullmatch(r'(?:HG|第)?([0-9]{1,2})(?:讲|期)?', query.upper())
     if number:
         return cards.get('HG' + number[1].zfill(2), '')
+    return method_cards(cards, '' if query == '十讲' else query, limit)
+
+
+def craft(query, limit):
+    if query in ('练习', '三稿', '笑早了', '《笑早了》'):
+        return (ROOT / 'craft-practice.md').read_text(encoding='utf-8').strip()
+    cards = sections('craft')
+    number = re.fullmatch(r'(?:CW)?([0-9]{1,2})', query.upper())
+    if number:
+        return cards.get('CW' + number[1].zfill(2), '')
+    return method_cards(cards, query, limit)
+
+
+def method_cards(cards, query, limit):
+    """List a whole method index, or select by heading before full text."""
+    if query in ('', '目录'):
+        return '\n'.join(c.splitlines()[0] for c in list(cards.values())[:limit])
     key = query.casefold()
     # A heading match is more specific than a passing mention in another lesson.
     hits = [c for c in cards.values() if key in c.casefold()]
@@ -142,6 +157,13 @@ def search(term, limit=None):
         return (ROOT / 'episode-entry.md').read_text(encoding='utf-8').strip()
     # Leave the limit unset for full directories. Specific problems open one case by default.
     count = limit or DEFAULT_CASES
+    if re.fullmatch(r'CW[0-9]+', term.upper()):
+        return craft(term, limit)
+    if term == '五书练习':
+        return craft('练习', limit)
+    books = re.match(r'^(?:编剧)?五书(?:共读)?(?:[\s：:]+|$)', term)
+    if books:
+        return craft(term[books.end():].strip(), limit)
     if re.fullmatch(r'HG[0-9]+', term.upper()) or term in ('爆款诊断', '爆款潜力诊断'):
         return hongguo(term, limit)
     if term in ('红果十讲', '红果练习', '红果逆袭练习'):
@@ -207,8 +229,8 @@ def search(term, limit=None):
 
 
 if __name__ == '__main__':
-    ap = argparse.ArgumentParser(description='按稿件问题、作品简称或 HG/B/F/S/M/R 编号找写法。')
-    ap.add_argument('query', help='例如 全维度审核、红果、"红果 信息差"、HG06、爆款诊断、红果练习、爽点设计、中后段、付费卡点、B03、首集、单集独立入戏、联读 暴雨、分集对照 233、剧情驱动、F09、S004 或 M27')
+    ap = argparse.ArgumentParser(description='按稿件问题、作品简称或 CW/HG/B/F/S/M/R 编号找写法。')
+    ap.add_argument('query', help='例如 五书、"五书 对手戏"、CW05、五书练习、全维度审核、红果、"红果 信息差"、HG06、爆款诊断、红果练习、爽点设计、中后段、付费卡点、B03、首集、单集独立入戏、联读 暴雨、分集对照 233、剧情驱动、F09、S004 或 M27')
     ap.add_argument('--limit', type=int, help='最多返回的案例数，联读按作品计。默认取 1 个，目录默认列全')
     args = ap.parse_args()
     if args.limit is not None and args.limit < 1:
