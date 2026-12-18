@@ -39,7 +39,13 @@ python3 scripts/read_scene.py assets/drafts/example.txt --format draft --view bl
 
 ## SOP 1.9 · 全维度审核与总编终审
 
-短剧正文审稿默认按[全维度审核清单](references/full-review.md)执行。每集逐项查完 18 个维度，再做 8 项整批连读复核。每集先单看能否入戏，再接上集尾看有没有推进。关键场逐一核实动机、拒绝或让步的依据、选择的代价和情绪回报。若结果符合大纲却缺少成立的过程，指出最早缺哪一步、影响什么、改后如何验收。缺少大纲、邻集或实测资料时列出待核范围。只查台词、接戏等单项也可以。
+有短剧正文时，直接说「全维度审查」「严格审查」「严审」或「帮我从头到尾把把关」即可。意思相近的整体审稿请求都按 [SOP 1.9](references/full-review.md) 执行，无需每次列出方法和项目。
+
+先对照本项目锁定大纲，结合[编剧五书 CW01–CW08](references/craft.md)和[红果短剧编剧十讲 HG01–HG10](references/hongguo.md)，每集查完 18 项，再做 8 项整批连读复核。每集先单看能否入戏，再接上集尾看有没有推进。若结果符合大纲却缺少成立的过程，指出最早缺哪一步、影响什么、改后如何验收。缺大纲时先审能判的内容，标明待核集段和所需版本。
+
+> $screenplay-writer 严格审查，重点看人物动机。
+
+这句会做完整审查并详述动机。「只查人物动机」只做专项。「只给 Gemini 修改指令」保留原审查范围，只改变交付内容。
 
 > $screenplay-writer 请按锁定大纲对第 6–10 集做严格全方位审查。逐集给结论，再汇总整批问题，分开列出必须修改、可选优化和制作端处理。保留原稿。
 
@@ -208,6 +214,7 @@ python3 scripts/find_cases.py "红果 逆袭练习"
 在本目录使用 Python 3.9 或以上版本，无需额外安装依赖。
 
 ```sh
+python3 scripts/find_cases.py 严格审查
 python3 scripts/find_cases.py 全维度审核
 python3 scripts/find_cases.py 联读
 python3 scripts/find_cases.py "联读 暴雨"

@@ -69,11 +69,34 @@ class FullReviewTest(unittest.TestCase):
         self.assertIn("保留这段无对白动作", evidence)
 
     def test_full_review_queries_return_all_sections_even_with_a_case_limit(self):
-        for term in ("全维度审核", "全维度审查", "全方位审查", "严格全方位审查", "全审", "逐集审稿", "逐集终审"):
+        for term in ("全维度审核", "全维度审查", "全方位审核", "全方位审查", "严格全方位审查",
+                     "全审", "逐集审稿", "逐集终审", "18项审核", "18维审核", "严格审查",
+                     "严审", "严格审核", "逐集严审", "严格审稿", "全面检查", "全面复审",
+                     "严格按照全维度审查", "全维度严格审查", "从严审查", "逐集把关",
+                     "请按锁定大纲严格审查", "严格 审查！", "帮我从头到尾把把关",
+                     "请帮我严审一遍", "严格审查第 6–10 集", "第6集全维度审查"):
             with self.subTest(term=term):
                 self.assertEqual(find_cases.search(f" {term} ", 1), read(GUIDE).strip())
         for term, name in (("单集独立入戏", "episode-entry.md"), ("爆款诊断", "hit-review.md")):
             self.assertEqual(find_cases.search(term), read(GUIDE.parent / name).strip())
+
+    def test_specialties_and_mentions_do_not_select_the_whole_guide(self):
+        for term in ("只严格检查衔接", "严格审查台词", "严格审查，只查台词", "只审时长",
+                     "不要全审", "锁定大纲审查", "严格审查大纲", "台词中出现严格审查"):
+            with self.subTest(term=term):
+                self.assertNotEqual(find_cases.search(term), read(GUIDE).strip())
+
+    def test_short_requests_include_methods_and_outline_checks_at_every_entry(self):
+        skill = read(ROOT / "SKILL.md")
+        description = skill.split("description: ", 1)[1].splitlines()[0]
+        prompt = read(ROOT / "agents/openai.yaml").split("default_prompt:", 1)[1]
+        for source in (description, prompt, read(GUIDE), read(ROOT / "README.md")):
+            for term in ("全维度审查", "严格审查", "SOP 1.9", "锁定大纲",
+                         "CW01–CW08", "HG01–HG10", "18 项", "8 项"):
+                self.assertIn(term, source)
+        card = read(ROOT / "assets/workbook.md").split("## T12 ")[1].split("## T13 ")[0]
+        for term in ("锁定大纲", "实写集场", "CW01–CW08", "HG01–HG10", "待核"):
+            self.assertIn(term, card)
 
     def test_entry_points_and_guide_links(self):
         for name in ("SKILL.md", "README.md", "assets/workbook.md", "references/editorial.md",
