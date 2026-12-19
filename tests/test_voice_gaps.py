@@ -209,7 +209,8 @@ class VoiceGapsTest(unittest.TestCase):
         self.assertIsNone(a["voice_gaps"]["timeline"])
         self.assertEqual(b["voice_gaps"]["candidates"][0]["position"], "全集")
         self.assertEqual(b["voice_gaps"]["timeline"]["gaps"], [
-            dict(start=0, end=12, seconds=12, position="全集", attention="重点复核")])
+            dict(start=0, end=12, seconds=12, position="全集", attention="重点复核",
+                 review_3s=True, priority_over_5s=True)])
         self.assertNotIn("check_source", b["voice_gaps"])
         self.assertIn("check_source", review("甲（OS）：A", **context["19"]))
 
@@ -239,6 +240,28 @@ class VoiceGapsTest(unittest.TestCase):
         gaps = result["timeline"]["gaps"]
         self.assertEqual([g["seconds"] for g in gaps], [2.999, 3, 5.001])
         self.assertEqual([g.get("attention") for g in gaps], [None, "复核", "重点复核"])
+
+    def test_draft_mixed_scene_and_series_ending_keep_line_numbers(self):
+        raw = ("第一集\n1-1 窗边与楼下 日 内/外\n出场人物：甲\n△甲开窗。\n"
+               "1-2 路上 日 内/外\n出场人物：甲\n甲（OS）：回来。\n（全剧终）\n\n")
+        result = analyze_dialogue.analyze(raw, input_format="draft")
+        self.assertEqual(result["issues"], [])
+        self.assertEqual(result["zero_dialogue_review"]["no_speech"], ["1-1"])
+        self.assertEqual(result["zero_dialogue_review"]["os_vo_only"], ["1-2"])
+        self.assertEqual(result["episodes"][0]["voice_gaps"]["opening"]["first_cue"]["line"], 7)
+        self.assertTrue(check_script.check(raw.replace("全剧终", "本集完"))["errors"])
+        self.assertTrue(check_script.check(raw.replace("内/外", "外"))["errors"])
+        self.assertTrue(check_script.check(raw + script("△甲开窗。", 2), input_format="draft")["errors"])
+
+    def test_shared_review_flags_include_exactly_five_at_ordinary_level(self):
+        result = review("甲（OS）：A", source="cut", seconds=20,
+                        speech_intervals=[[2.999, 4], [7, 8], [13, 14.999]])
+        timed = result["timeline"]
+        self.assertEqual([g["seconds"] for g in timed["gaps"]], [2.999, 3, 5, 5.001])
+        self.assertEqual([(g["review_3s"], g["priority_over_5s"]) for g in timed["gaps"]],
+                         [(False, False), (True, False), (True, False), (True, True)])
+        self.assertEqual((timed["review_count"], timed["priority_count"]), (3, 1))
+        self.assertFalse(result["opening"]["review_3s"])
 
     def test_bad_or_partial_timelines_are_not_silently_used(self):
         with self.assertRaises(ValueError):

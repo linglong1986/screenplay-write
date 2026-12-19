@@ -65,7 +65,7 @@
 
 纸稿预计秒数 =（现场对白字数 + OS 字数 + 人物 VO 字数）÷ 试算语速 + 不与发声重叠的表演秒数。例如现场 180 字、OS 20 字、人物 VO 28 字，独立动作和停顿 18 秒，按每秒 4 字试算为 75 秒。无时间依据就标待测，不能从整集剩余时间倒推某段沉默。最终时长用同版完整读演、配音和成片验证，改稿后重测。
 
-按[台词容量](dialogue-density.md)和[声音分布](voice-gaps.md)记 T11、T17。每集核对 `voice_gaps.opening` 的候选与原文，分清实际首声和首句有效人声。无论本集最长停顿在哪、第一行写动作还是台词，都要查开场。使用[统计脚本](../scripts/analyze_dialogue.py)时加 `--review-turns --details`。创作稿加 `--format draft`，有分集参数再用 `--context`。脚本只定位，缺工具时照表人工核查。
+按[台词容量](dialogue-density.md)和[声音分布](voice-gaps.md)记 T11、T17。每集核对 `voice_gaps.opening` 的候选与原文，分清实际首声和首句有效人声。无论本集最长停顿在哪、第一行写动作还是台词，都要查开场。使用[统计脚本](../scripts/analyze_dialogue.py)时加 `--review-turns --details`。创作稿加 `--format draft`，有分集参数再用 `--context`。脚本只定位，缺工具时照表人工核查。 跨镜、跨场、跨 Clip 复核时，原稿已写明的发声覆盖与拟议调整分列。没有同步依据就按原顺序估算，不能用设想的后期配音消掉空档。
 
 将 `zero_dialogue_review` 与场头、每集 `voice_gaps.zero_dialogue_scenes` 逐一比对。前场末句后到下一声或集尾连续计算，相邻零对白场仍逐场列出。只有走位和看道具、没有必要留白，列为需改。保留时说明试缩短会丢失的变化和最短必要时间。
 

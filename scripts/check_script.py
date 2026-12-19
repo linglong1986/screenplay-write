@@ -9,7 +9,7 @@ import sys
 
 # O2 纯正文的格式与台词统计共用同一组识别规则。
 EPISODE_RE = re.compile(r"第[一二三四五六七八九十零百千〇两]+集")
-SCENE_RE = re.compile(r"(\d+)-(\d+)\s+(.+?)\s+(\S+)\s+(内|外)")
+SCENE_RE = re.compile(r"(\d+)-(\d+)\s+(.+?)\s+(\S+)\s+(内|外|内/外)")
 DIALOGUE_RE = re.compile(r"(【VO】)?([^（）：\s【】]+)（([^（）]+)）：(.+)")
 SOUND_RE = re.compile(r"【VO】[^：:（）()]+")
 HAN_RE = re.compile(r"[\u3400-\u4dbf\u4e00-\u9fff\U00020000-\U0002FA1F]")
@@ -51,11 +51,15 @@ def prepare(text, input_format="o2"):
     if input_format != "draft":
         raise ValueError("格式只支持 o2 或 draft")
     rows = []
-    for raw in text.splitlines():
+    lines = text.splitlines()
+    last = next((i for i in reversed(range(len(lines))) if lines[i].strip()), None)
+    for index, raw in enumerate(lines):
         line = raw.strip()
         title = DRAFT_TITLE.fullmatch(line)
         if title:
             line = title[1]
+        elif line == "（全剧终）" and index == last:
+            line = "（本集完）"
         elif line.startswith("出场人物："):
             names = (VOICE_SUFFIX.sub("", n.strip()) for n in line[5:].split("，"))
             line = "出场人物：" + "，".join(names)
@@ -121,6 +125,8 @@ def check(text,start=1,expected=None,longform=False,input_format="o2"):
             seen[key]=current
             continue
         m=SCENE_RE.fullmatch(s)
+        if m and input_format != "draft" and m[5] == "内/外":
+            m = None
         if m:
             if scene and not count:issue(i,"EMPTY","上一场缺少动作或对白")
             scene+=1

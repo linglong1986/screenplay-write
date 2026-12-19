@@ -209,7 +209,7 @@ python3 scripts/find_cases.py "红果 逆袭练习"
 
 **开场首句有效人声逐集必查。** 新写、续写、审稿、改稿和复审都从本集第一帧查到第一句起作用的人物台词。逐集记声源、位置、前置动作、时间和依据。漏查先补，待核不得通过。首秒优先，超过 2 秒必试前移或同步，满 3 秒逐集说明保留理由，无必要戏剧价值则退修。超过 5 秒原则上退修，特殊情绪留白须单独论证。这是技能内部标准，不能靠填充语气词或旁白过关。
 
-[统计脚本](scripts/analyze_dialogue.py)默认每集输出 `voice_gaps.opening`，起声时间未知时提示待核。纸稿可在分集资料中填 `"opening_estimate": [1.5, 3]`，有完整时间轴可另用 `effective_start` 标出首句有效人声。用 `python3 scripts/find_cases.py 开场没台词` 查看判定与示例。
+[统计脚本](scripts/analyze_dialogue.py)默认每集输出 `voice_gaps.opening`，起声时间未知时提示待核。纸稿可在分集资料中填 `"opening_estimate": [1.5, 3]`，有完整时间轴可另用 `effective_start` 标出首句有效人声。用 `python3 scripts/find_cases.py 开场没台词` 查看判定与示例。 分镜与 G7 沿用同一计时方法。跨镜、跨场、跨 Clip 满 3 秒复核，超过 5 秒重点复核。按正文和发声证据核对每句覆盖的画面。创作稿支持 `内/外` 及末行 `（全剧终）`。
 
 **逐场零对白检查。** 默认报告的 `zero_dialogue_review` 列已查场数、整场无台词和仅 OS／人物 VO 的场号。每集 `voice_gaps.zero_dialogue_scenes` 给出各场原行范围和前后发声行。不到 3 秒的过场、无人场和集尾钩子也查。逐场说明保留理由或修改目标，漏查或待核不得通过。给 Gemini 的修复指令列齐需改场次。用 `python3 scripts/find_cases.py 逐场零对白检查` 查看示例。
 
